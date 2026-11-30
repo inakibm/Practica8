@@ -3,1446 +3,1752 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>shapez.mini v0.1 — Fábrica Geométrica</title>
+  <title>shape. - Fábrica de Automatización</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    /* Tipografía geométrica limpia estilo shapez.io */
-    body {
-      font-family: 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f4f5f7;
-      color: #2b2e33;
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
       margin: 0;
       padding: 0;
+      width: 100%;
+      height: 100%;
       overflow: hidden;
-      user-select: none;
+      background-color: #f4f5f7;
+      font-family: 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #2b2e33;
     }
-    .font-mono-shapez {
-      font-family: 'JetBrains Mono', monospace;
-    }
-    /* Lienzo a pantalla completa */
-    #gameCanvas {
+    canvas {
       display: block;
-      width: 100vw;
-      height: 100vh;
-      cursor: crosshair;
-      touch-action: none;
+      width: 100%;
+      height: 100%;
     }
-    /* Sombra flotante característica de la UI de shapez */
     .shapez-panel {
       background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(8px);
-      border: 1.5px solid #dcdfe4;
-      box-shadow: 0 4px 14px rgba(43, 46, 51, 0.08);
+      border: 1px solid #d8dce3;
+      box-shadow: 0 4px 14px rgba(20, 24, 31, 0.08);
     }
-    .shapez-dock-btn {
-      background: #ffffff;
-      border: 1.5px solid #d5d9df;
-      box-shadow: 0 3px 0 #c6cbd2, 0 5px 12px rgba(43, 46, 51, 0.08);
-      transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.12s ease;
+    .shapez-btn {
+      transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
     }
-    .shapez-dock-btn:hover {
-      border-color: #9aa1ab;
-      transform: translateY(-1px);
+    .shapez-btn:hover {
+      background-color: #f0f2f5;
     }
-    .shapez-dock-btn.active {
+    .shapez-btn:active {
+      transform: scale(0.96);
+    }
+    .shapez-btn.active {
+      background-color: #e8f1ff;
       border-color: #4a90e2;
-      background: #f0f6ff;
-      box-shadow: 0 3px 0 #4a90e2, 0 6px 14px rgba(74, 144, 226, 0.22);
-      transform: translateY(-2px);
-    }
-    @keyframes popIn {
-      0% { transform: scale(0.95); opacity: 0; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    .animate-pop {
-      animation: popIn 0.16s ease-out forwards;
+      box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.25);
     }
   </style>
 </head>
 <body>
-
-  <!-- =====================================================================
-       LIENZO PRINCIPAL A PANTALLA COMPLETA (ESTILO SHAPEZ.IO)
-       ===================================================================== -->
+  <!-- Lienzo principal de pantalla completa -->
   <canvas id="gameCanvas"></canvas>
 
-  <!-- =====================================================================
-       HUD SUPERIOR IZQUIERDO: NIVEL ACTUAL, OBJETIVO Y VELOCIDAD
-       ===================================================================== -->
-  <div class="fixed top-4 left-4 z-20 flex items-center gap-2.5">
-    <!-- Tarjeta de Nivel y Progreso -->
-    <div class="shapez-panel rounded-xl px-3.5 py-2.5 flex items-center gap-3 min-w-[230px] sm:min-w-[265px]">
-      <!-- Vista previa de la forma solicitada -->
-      <div class="w-11 h-11 rounded-lg bg-[#f4f5f7] border border-[#dcdfe4] flex items-center justify-center shrink-0">
-        <canvas id="hudGoalCanvas" width="34" height="34"></canvas>
+  <!-- HUD Superior Izquierdo: Nivel y rendimiento -->
+  <div class="fixed top-4 left-4 z-20 flex items-center gap-3 pointer-events-none">
+    <div class="shapez-panel rounded-xl px-4 py-2.5 flex items-center gap-3.5 pointer-events-auto">
+      <div class="flex flex-col">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Nivel</span>
+        <span id="hudLevel" class="text-xl font-extrabold leading-tight text-[#2b2e33]">1</span>
       </div>
-
-      <div class="flex-1 min-w-0">
-        <div class="flex items-center justify-between gap-2 mb-1">
-          <span id="hudLevelBadge" class="text-xs font-extrabold uppercase tracking-wider text-[#4a90e2]">LVL 1</span>
-          <span id="hudThroughput" class="text-[11px] font-mono-shapez font-semibold text-slate-400" title="Rendimiento actual">0 / min</span>
+      <div class="h-8 w-[1px] bg-slate-200"></div>
+      <div class="w-10 h-10 rounded-lg bg-[#f4f5f7] border border-slate-200 flex items-center justify-center">
+        <canvas id="targetPreviewCanvas" width="36" height="36"></canvas>
+      </div>
+      <div class="flex flex-col min-w-[115px]">
+        <div class="flex items-baseline justify-between gap-2">
+          <span id="hudTargetName" class="text-xs font-bold text-slate-600">Círculo base</span>
+          <span id="hudRate" class="text-[11px] font-semibold text-blue-600">0.0/m</span>
         </div>
-        <div class="flex items-baseline justify-between gap-2 mb-1.5">
-          <span id="hudLevelTitle" class="text-sm font-bold text-[#2b2e33] truncate">Círculo Base</span>
-          <span id="hudGoalCount" class="font-mono-shapez text-xs font-bold text-[#2b2e33]">0 / 15</span>
+        <div class="text-sm font-extrabold text-[#2b2e33] mt-0.5">
+          <span id="hudDelivered">0</span> <span class="text-slate-400 font-semibold">/ <span id="hudRequired">15</span></span>
         </div>
-        <!-- Barra de progreso azul Shapez -->
-        <div class="w-full h-2 bg-[#e3e6ea] rounded-full overflow-hidden">
+        <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
           <div id="hudProgressBar" class="h-full bg-[#4a90e2] rounded-full transition-all duration-200" style="width: 0%"></div>
         </div>
       </div>
     </div>
 
-    <!-- Control compacto de Pausa / Velocidad -->
-    <div class="shapez-panel rounded-xl p-1 flex flex-col sm:flex-row items-center gap-1">
-      <button id="btnSpeed0" onclick="setSimSpeed(0)" title="Pausar (Espacio)" class="w-8 h-8 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-100 flex items-center justify-center transition">
-        ⏸
+    <!-- Botones rápidos de cámara y ayuda -->
+    <div class="shapez-panel rounded-xl p-1.5 flex items-center gap-1 pointer-events-auto">
+      <button id="btnCenterHub" title="Centrar en el Hub (H)" class="shapez-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1.5 border border-transparent">
+        <span>Hub</span>
+        <kbd class="px-1.5 py-0.5 text-[10px] bg-slate-100 border border-slate-300 rounded text-slate-500">H</kbd>
       </button>
-      <button id="btnSpeed1" onclick="setSimSpeed(1)" title="Velocidad Normal (1x)" class="w-8 h-8 rounded-lg text-xs font-bold bg-[#4a90e2] text-white shadow-sm flex items-center justify-center transition">
-        1×
+      <button id="btnHelp" title="Guía rápida" class="shapez-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 border border-transparent">
+        ?
       </button>
-      <button id="btnSpeed2" onclick="setSimSpeed(2)" title="Velocidad Rápida (2x)" class="w-8 h-8 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-100 flex items-center justify-center transition">
-        2×
+      <button id="btnResetWorld" title="Reiniciar mapa" class="shapez-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-600 border border-transparent">
+        Reiniciar
       </button>
     </div>
   </div>
 
-  <!-- =====================================================================
-       HUD SUPERIOR DERECHO: CONTROLES DISCRETOS
-       ===================================================================== -->
-  <div class="fixed top-4 right-4 z-20 flex items-center gap-2">
-    <button onclick="centerCameraOnHub()" title="Centrar cámara en el Hub (C)" class="shapez-panel rounded-xl px-3 py-2 text-xs font-bold text-[#2b2e33] hover:bg-slate-50 transition flex items-center gap-1.5">
-      <svg class="w-3.5 h-3.5 text-[#4a90e2]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-        <circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/>
-      </svg>
-      <span class="hidden sm:inline">Centrar</span>
-    </button>
-
-    <button id="btnClearFactory" onclick="handleClearFactory()" class="shapez-panel rounded-xl px-3 py-2 text-xs font-bold text-slate-600 hover:text-rose-600 hover:border-rose-300 transition">
-      Limpiar
-    </button>
-
-    <button onclick="toggleHelpModal()" class="shapez-panel rounded-xl w-9 h-9 text-sm font-extrabold text-[#2b2e33] hover:bg-slate-50 transition flex items-center justify-center" title="Controles y Guía">
-      ?
-    </button>
-  </div>
-
-  <!-- =====================================================================
-       NOTIFICACIÓN FLOTANTE (TOAST) ESTILO SHAPEZ
-       ===================================================================== -->
-  <div id="toastBanner" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-30 opacity-0 transition-opacity duration-200">
-    <div id="toastText" class="shapez-panel px-4 py-2 rounded-xl text-sm font-bold text-[#2b2e33] border-[#4a90e2]">
-      ¡Nivel completado!
+  <!-- HUD Superior Derecho: Minimapa táctico -->
+  <div class="fixed top-4 right-4 z-20 shapez-panel rounded-xl p-2 flex flex-col gap-1.5">
+    <div class="flex items-center justify-between px-1">
+      <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Mapa 240×240</span>
+      <span id="hudCoords" class="text-[11px] font-bold text-slate-600">X: 120, Y: 120</span>
+    </div>
+    <canvas id="minimapCanvas" width="176" height="176" class="rounded-lg border border-slate-300 cursor-crosshair bg-[#f4f5f7]"></canvas>
+    <div class="flex items-center justify-between px-1 text-[10px] font-semibold text-slate-400">
+      <span>Zoom: <strong id="hudZoom" class="text-slate-600">100%</strong></span>
+      <span>Rueda / Clic mapa</span>
     </div>
   </div>
 
-  <!-- =====================================================================
-       DOCK INFERIOR FLOTANTE (BARRA DE CONSTRUCCIÓN ESTILO SHAPEZ)
-       ===================================================================== -->
-  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 sm:gap-2.5 px-3 max-w-full overflow-x-auto pb-1">
-    <div id="dockBuildings" class="flex items-center gap-2 sm:gap-2.5">
-      <!-- Generado dinámicamente desde BUILDINGS -->
+  <!-- Dock Inferior Flotante: Herramientas y Máquinas -->
+  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 max-w-[96vw]">
+    <div id="toolHintBar" class="shapez-panel rounded-full px-3.5 py-1 text-xs font-semibold text-slate-600">
+      Selecciona una máquina o arrastra cintas • <strong class="text-slate-800">R</strong> Rotar • <strong class="text-slate-800">Clic derecho</strong> Borrar
     </div>
-
-    <!-- Separador vertical -->
-    <div class="h-10 w-[1.5px] bg-[#d5d9df] mx-0.5 shrink-0"></div>
-
-    <!-- Botón Rotar (R) -->
-    <button onclick="rotateTool()" class="shapez-dock-btn rounded-xl w-14 h-16 sm:w-16 sm:h-[68px] flex flex-col items-center justify-center gap-1 shrink-0 relative" title="Rotar pieza (R)">
-      <span class="text-[10px] font-mono-shapez font-bold text-slate-400 absolute top-1 left-1.5">R</span>
-      <svg class="w-6 h-6 text-[#4b515a]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>
-      </svg>
-      <span id="dockDirText" class="text-[10px] font-bold text-[#2b2e33]">Derecha</span>
-    </button>
-
-    <!-- Botón Borrar (X) -->
-    <button id="dock-btn-delete" onclick="selectTool('delete')" class="shapez-dock-btn rounded-xl w-14 h-16 sm:w-16 sm:h-[68px] flex flex-col items-center justify-center gap-1 shrink-0 relative" title="Eliminar edificio (X o Clic derecho)">
-      <span class="text-[10px] font-mono-shapez font-bold text-slate-400 absolute top-1 left-1.5">X</span>
-      <svg class="w-6 h-6 text-[#e05a47]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-        <path d="M18 6L6 18M6 6l12 12"/>
-      </svg>
-      <span class="text-[10px] font-bold text-[#2b2e33]">Borrar</span>
-    </button>
+    <div id="buildingDock" class="shapez-panel rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto max-w-full">
+      <!-- Botones generados dinámicamente desde BUILDINGS -->
+    </div>
   </div>
 
-  <!-- =====================================================================
-       MODAL DE AYUDA RÁPIDA Y CONTROLES
-       ===================================================================== -->
-  <div id="helpModal" class="hidden fixed inset-0 z-50 bg-[#2b2e33]/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white border border-[#dcdfe4] rounded-2xl max-w-md w-full p-6 shadow-2xl animate-pop text-[#2b2e33]">
+  <!-- Notificación Toast -->
+  <div id="toastBox" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toastText" class="bg-[#2b2e33] text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg"></div>
+  </div>
+
+  <!-- Modal de Ayuda -->
+  <div id="helpModal" class="fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6">
       <div class="flex items-center justify-between mb-3">
-        <h2 class="text-lg font-extrabold tracking-tight flex items-center gap-2">
-          <span class="w-3 h-3 rounded-full bg-[#4a90e2] inline-block"></span>
-          Guía rápida — shapez.mini
-        </h2>
-        <button onclick="toggleHelpModal()" class="text-slate-400 hover:text-slate-700 text-2xl leading-none">&times;</button>
+        <h2 class="text-lg font-extrabold text-[#2b2e33]">Cómo jugar a shape.</h2>
+        <button id="btnCloseHelp" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
       </div>
-
-      <p class="text-sm text-slate-600 mb-4 leading-relaxed">
-        Extrae formas geométricas de los yacimientos del mapa, transfórmalas en las máquinas y entrégalas en el <strong>Hub Central</strong> para subir de nivel.
-      </p>
-
-      <div class="bg-[#f4f5f7] rounded-xl p-3.5 border border-[#e3e6ea] space-y-2.5 text-xs text-slate-700">
-        <div><strong>1. Extractor:</strong> Colócalo sobre un yacimiento gris/coloreado del suelo para extraer piezas.</div>
-        <div><strong>2. Cinta:</strong> Mantén pulsado y arrastra el ratón para trazar caminos; las curvas se orientan solas.</div>
-        <div><strong>3. Cortador / Procesador:</strong> Recibe una pieza por detrás y la transforma (corta a la mitad o refina en estrella/color) hacia delante.</div>
-        <div><strong>4. Basurero:</strong> Elimina piezas sobrantes para evitar bloqueos en tus líneas.</div>
+      <div class="space-y-2.5 text-sm text-slate-600">
+        <p><strong class="text-[#2b2e33]">1. Extrae y transporta:</strong> Coloca un <b>Extractor (2)</b> sobre un yacimiento y arrastra la <b>Cinta (1)</b> hacia el <b>Hub central</b>.</p>
+        <p><strong class="text-[#2b2e33]">2. Cortadora 1×2 (3):</strong> Ocupa 2 casillas de ancho. Entra una pieza completa por detrás y <b>ambas mitades salen hacia adelante en paralelo</b>: mitad izquierda por el carril izquierdo y mitad derecha por el carril derecho.</p>
+        <p><strong class="text-[#2b2e33]">3. Pintor 1×2 (4):</strong> Ocupa 2 casillas de ancho con entradas paralelas por detrás: entra la <b>pieza por el carril izquierdo</b> y el <b>tinte por el carril derecho</b>, y sale la pieza pintada por el frente.</p>
       </div>
-
-      <div class="grid grid-cols-2 gap-2 mt-4 text-xs text-slate-600">
-        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono-shapez">R</kbd> Rotar edificio</div>
-        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono-shapez">Clic Der / X</kbd> Borrar</div>
-        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono-shapez">WASD / Flechas</kbd> Mover cámara</div>
-        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono-shapez">Espacio</kbd> Pausar / Reanudar</div>
-      </div>
-
-      <div class="mt-5 flex justify-end">
-        <button onclick="toggleHelpModal()" class="px-5 py-2 rounded-xl bg-[#4a90e2] hover:bg-[#3b7dd8] text-white font-bold text-sm transition shadow-sm">
-          Continuar
-        </button>
+      <div class="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-slate-200 text-xs text-slate-600">
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">1 - 5</kbd> Elegir máquina</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">R</kbd> Rotar dirección</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">WASD</kbd> Mover cámara</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">H</kbd> Volver al Hub</div>
       </div>
     </div>
   </div>
 
-  <!-- =====================================================================
-       MOTOR MODULAR DEL JUEGO (v0.1 — ARQUITECTURA EXTENSIBLE)
-       ===================================================================== -->
   <script>
-    /**
-     * =========================================================================
-     * 1. CONFIGURACIÓN DEL MUNDO Y FÍSICA DE CINTAS
-     * =========================================================================
-     */
+    // =========================================================================
+    // 1. BLOQUES DE DATOS MODULARES (Fáciles de ampliar en futuras versiones)
+    // =========================================================================
     const WORLD_CONFIG = {
-      cols: 28,                 // Tamaño amplio del mapa estilo Shapez
-      rows: 20,
-      chunkSize: 8,             // Líneas de chunk más marcadas cada 8 celdas
-      hubPos: { x: 13, y: 9 },  // Esquina superior izquierda del Hub 2x2 centrado
-      hubSize: 2,
-      tileSize: 48,             // Tamaño base de celda en píxeles
-      beltSpeed: 1.5,           // Celdas por segundo en cintas
-      extractorTime: 1.5,       // Segundos por extracción
-      cutterTime: 1.1,          // Segundos por corte/procesado
-      storageKey: 'shapez_mini_v01'
+      gridSize: 240,
+      hubX: 119,
+      hubY: 119,
+      baseTileSize: 44,
+      chunkSize: 8,
+      beltSpeed: 2.35,       // casillas por segundo
+      extractorTime: 1.05,   // segundos por extracción
+      cutterTime: 0.95,      // segundos por corte
+      painterTime: 1.15      // segundos por pintado
     };
 
-    // Direcciones cardinales: 0 = Derecha, 1 = Abajo, 2 = Izquierda, 3 = Arriba
     const DIRS = [
-      { dx: 1, dy: 0, label: 'Derecha', angle: 0 },
-      { dx: 0, dy: 1, label: 'Abajo', angle: Math.PI / 2 },
-      { dx: -1, dy: 0, label: 'Izquierda', angle: Math.PI },
-      { dx: 0, dy: -1, label: 'Arriba', angle: -Math.PI / 2 }
+      { dx: 0, dy: -1, name: 'Arriba' },    // 0: N
+      { dx: 1, dy: 0,  name: 'Derecha' },   // 1: E
+      { dx: 0, dy: 1,  name: 'Abajo' },     // 2: S
+      { dx: -1, dy: 0, name: 'Izquierda' }  // 3: W
     ];
 
-    /**
-     * =========================================================================
-     * 2. CATÁLOGO DE FORMAS (SHAPES) — PALETA OFICIAL SHAPEZ
-     * CÓMO AMPLIAR EN v0.2+:
-     * Añade nuevas formas aquí (ej. 'star', 'windmill', 'blue_circle') con su
-     * tipo geométrico (`kind`), color plano vibrante y contorno `#222428`.
-     * =========================================================================
-     */
+    // Definición de piezas y tintes
     const SHAPES = {
-      // Formas base extraíbles del suelo
-      circle_gray: {
-        id: 'circle_gray',
-        name: 'Círculo Gris',
-        kind: 'circle',
-        fill: '#9ea4ae',
-        stroke: '#222428'
-      },
-      square_gray: {
-        id: 'square_gray',
-        name: 'Cuadrado Gris',
-        kind: 'square',
-        fill: '#9ea4ae',
-        stroke: '#222428'
-      },
-      circle_red: {
-        id: 'circle_red',
-        name: 'Círculo Rojo',
-        kind: 'circle',
-        fill: '#ff6666',
-        stroke: '#222428'
-      },
-      square_blue: {
-        id: 'square_blue',
-        name: 'Cuadrado Azul',
-        kind: 'square',
-        fill: '#66a3ff',
-        stroke: '#222428'
-      },
-      // Formas procesadas por el Cortador / Procesador
-      half_circle_gray: {
-        id: 'half_circle_gray',
-        name: 'Semicírculo Gris',
-        kind: 'half_circle',
-        fill: '#9ea4ae',
-        stroke: '#222428'
-      },
-      half_square_gray: {
-        id: 'half_square_gray',
-        name: 'Medio Cuadrado',
-        kind: 'half_square',
-        fill: '#9ea4ae',
-        stroke: '#222428'
-      },
-      half_circle_red: {
-        id: 'half_circle_red',
-        name: 'Semicírculo Rojo',
-        kind: 'half_circle',
-        fill: '#ff6666',
-        stroke: '#222428'
-      },
-      diamond_blue: {
-        id: 'diamond_blue',
-        name: 'Rombo Azul',
-        kind: 'diamond',
-        fill: '#66a3ff',
-        stroke: '#222428'
-      }
+      circle:          { id: 'circle',          name: 'Círculo',          kind: 'circle', half: 'full',  fill: '#9ea4ae' },
+      circle_left:     { id: 'circle_left',     name: 'Medio círculo I',  kind: 'circle', half: 'left',  fill: '#9ea4ae' },
+      circle_right:    { id: 'circle_right',    name: 'Medio círculo D',  kind: 'circle', half: 'right', fill: '#9ea4ae' },
+      circle_red:      { id: 'circle_red',      name: 'Círculo rojo',     kind: 'circle', half: 'full',  fill: '#ff6666' },
+      circle_blue:     { id: 'circle_blue',     name: 'Círculo azul',     kind: 'circle', half: 'full',  fill: '#66a3ff' },
+      circle_yellow:   { id: 'circle_yellow',   name: 'Círculo amarillo', kind: 'circle', half: 'full',  fill: '#ffd24c' },
+
+      square:          { id: 'square',          name: 'Cuadrado',         kind: 'square', half: 'full',  fill: '#9ea4ae' },
+      square_left:     { id: 'square_left',     name: 'Medio cuadrado I', kind: 'square', half: 'left',  fill: '#9ea4ae' },
+      square_right:    { id: 'square_right',    name: 'Medio cuadrado D', kind: 'square', half: 'right', fill: '#9ea4ae' },
+      square_red:      { id: 'square_red',      name: 'Cuadrado rojo',    kind: 'square', half: 'full',  fill: '#ff6666' },
+      square_blue:     { id: 'square_blue',     name: 'Cuadrado azul',    kind: 'square', half: 'full',  fill: '#66a3ff' },
+
+      star:            { id: 'star',            name: 'Estrella',         kind: 'star',   half: 'full',  fill: '#9ea4ae' },
+      star_left:       { id: 'star_left',       name: 'Media estrella I', kind: 'star',   half: 'left',  fill: '#9ea4ae' },
+      star_right:      { id: 'star_right',      name: 'Media estrella D', kind: 'star',   half: 'right', fill: '#9ea4ae' },
+      star_yellow:     { id: 'star_yellow',     name: 'Estrella dorada',  kind: 'star',   half: 'full',  fill: '#ffd24c' },
+
+      dye_red:         { id: 'dye_red',         name: 'Tinte rojo',       kind: 'dye',    half: 'full',  fill: '#ff6666', isDye: true },
+      dye_blue:        { id: 'dye_blue',        name: 'Tinte azul',       kind: 'dye',    half: 'full',  fill: '#66a3ff', isDye: true },
+      dye_yellow:      { id: 'dye_yellow',      name: 'Tinte amarillo',   kind: 'dye',    half: 'full',  fill: '#ffd24c', isDye: true }
     };
 
-    /**
-     * =========================================================================
-     * 3. RECETAS DE TRANSFORMACIÓN (RECIPES)
-     * CÓMO AMPLIAR EN v0.2+:
-     * Define aquí qué produce el Cortador (y futuras máquinas como Pintor o
-     * Mezclador) al recibir cada forma.
-     * =========================================================================
-     */
+    // Recetas de transformación
     const RECIPES = {
       cutter: {
-        circle_gray: 'half_circle_gray',
-        square_gray: 'half_square_gray',
-        circle_red: 'half_circle_red',
-        square_blue: 'diamond_blue'
+        circle:        ['circle_left', 'circle_right'],
+        circle_red:    ['circle_left', 'circle_right'],
+        circle_blue:   ['circle_left', 'circle_right'],
+        circle_yellow: ['circle_left', 'circle_right'],
+        square:        ['square_left', 'square_right'],
+        square_red:    ['square_left', 'square_right'],
+        square_blue:   ['square_left', 'square_right'],
+        star:          ['star_left',   'star_right'],
+        star_yellow:   ['star_left',   'star_right']
+      },
+      painter: {
+        circle: { dye_red: 'circle_red', dye_blue: 'circle_blue', dye_yellow: 'circle_yellow' },
+        square: { dye_red: 'square_red', dye_blue: 'square_blue' },
+        star:   { dye_yellow: 'star_yellow' }
       }
     };
 
-    /**
-     * =========================================================================
-     * 4. CATÁLOGO DE EDIFICIOS (BUILDINGS)
-     * CÓMO AMPLIAR EN v0.2+:
-     * Añade aquí 'painter' (Pintor), 'splitter' (Bifurcador) o 'rotator'.
-     * Aparecerán automáticamente en el Dock inferior con su icono vectorial.
-     * =========================================================================
-     */
+    // Catálogo de máquinas del Dock inferior
     const BUILDINGS = {
       belt: {
         id: 'belt',
-        key: '1',
         name: 'Cinta',
+        key: '1',
         rotatable: true,
-        requiresResource: false
+        desc: 'Transporta piezas (arrastra para trazar curvas)'
       },
       extractor: {
         id: 'extractor',
-        key: '2',
         name: 'Extractor',
+        key: '2',
         rotatable: true,
-        requiresResource: true
+        desc: 'Colócalo sobre un yacimiento para extraer recursos'
       },
       cutter: {
         id: 'cutter',
+        name: 'Cortadora',
         key: '3',
-        name: 'Cortador',
         rotatable: true,
-        requiresResource: false
+        isDoubleWidth: true,
+        desc: '1×2: Entra pieza detrás -> Salen 2 mitades paralelas al frente'
+      },
+      painter: {
+        id: 'painter',
+        name: 'Pintor',
+        key: '4',
+        rotatable: true,
+        isDoubleWidth: true,
+        desc: '1×2: Pieza por entrada izq. + Tinte por entrada der. -> Sale pintada al frente'
       },
       trash: {
         id: 'trash',
-        key: '4',
-        name: 'Basurero',
+        name: 'Papelera',
+        key: '5',
         rotatable: false,
-        requiresResource: false
+        desc: 'Elimina piezas sobrantes para evitar atascos'
       }
     };
 
-    /**
-     * =========================================================================
-     * 5. NIVELES Y CONTRATOS DEL HUB (LEVELS)
-     * CÓMO AMPLIAR EN v0.2+:
-     * Añade más niveles al array; al terminarlos, el Hub genera contratos
-     * infinitos escalando la cantidad requerida.
-     * =========================================================================
-     */
+    // Niveles y objetivos del Hub
     const LEVELS = [
-      { level: 1, title: 'Círculo Base', shape: 'circle_gray', target: 15 },
-      { level: 2, title: 'Semicírculo Cortado', shape: 'half_circle_gray', target: 20 },
-      { level: 3, title: 'Cuadrado Industrial', shape: 'square_gray', target: 25 },
-      { level: 4, title: 'Semicírculo Rojo', shape: 'half_circle_red', target: 30 },
-      { level: 5, title: 'Rombo Azul Tallado', shape: 'diamond_blue', target: 40 }
+      { target: 'circle',       count: 15,  label: 'Círculo base' },
+      { target: 'circle_left',  count: 20,  label: 'Medio círculo izq.' },
+      { target: 'square',       count: 25,  label: 'Cuadrado base' },
+      { target: 'circle_red',   count: 30,  label: 'Círculo rojo' },
+      { target: 'square_left',  count: 35,  label: 'Medio cuadrado izq.' },
+      { target: 'square_blue',  count: 45,  label: 'Cuadrado azul' },
+      { target: 'star_yellow',  count: 60,  label: 'Estrella dorada' }
     ];
 
-    /**
-     * =========================================================================
-     * 6. ESTADO CENTRAL DE LA PARTIDA (state)
-     * =========================================================================
-     */
+    // =========================================================================
+    // 2. ESTADO CENTRAL DEL JUEGO Y PERSISTENCIA
+    // =========================================================================
+    const SAVE_KEY = 'shape_factory_save_v1';
+
     const state = {
-      grid: [],               // Matriz [rows][cols] con { resource, building }
-      items: [],              // Piezas viajando: { id, shape, x, y, tx, ty, fromDir, dir }
-      nextItemId: 1,
+      grid: [],
+      items: [],
+      selectedTool: 'belt',
+      rotation: 1, // 1 = Derecha por defecto
       levelIndex: 0,
       delivered: 0,
-      deliveryTimestamps: [], // Para calcular items/minuto en tiempo real
-      selectedTool: 'belt',
-      rotation: 0,            // 0..3
-      simSpeed: 1,            // 0 = Pausa, 1 = 1x, 2 = 2x
-      camera: { x: 0, y: 0 }, // Desplazamiento de cámara en píxeles
-      keysPressed: {},
-      hoverTile: null,
-      isDraggingBuild: false,
-      isPanning: false,
-      panStart: { x: 0, y: 0 },
-      lastDragTile: null,
-      confirmClear: false,
-      animTime: 0
+      deliveryTimestamps: [],
+      camera: {
+        x: (WORLD_CONFIG.hubX + 1) * WORLD_CONFIG.baseTileSize,
+        y: (WORLD_CONFIG.hubY + 1) * WORLD_CONFIG.baseTileSize,
+        zoom: 1.0
+      },
+      mouse: {
+        screenX: 0,
+        screenY: 0,
+        tileX: -1,
+        tileY: -1,
+        isLeftDown: false,
+        isPanning: false,
+        panStartX: 0,
+        panStartY: 0,
+        lastDragTile: null
+      },
+      keys: {},
+      minimapDirty: true,
+      speedMultiplier: 1.0
     };
 
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
-    const hudGoalCanvas = document.getElementById('hudGoalCanvas');
-    const hudGoalCtx = hudGoalCanvas.getContext('2d');
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const minimapCtx = minimapCanvas.getContext('2d');
+    const minimapBuffer = document.createElement('canvas');
+    minimapBuffer.width = WORLD_CONFIG.gridSize;
+    minimapBuffer.height = WORLD_CONFIG.gridSize;
+    const minimapBufCtx = minimapBuffer.getContext('2d');
 
-    /**
-     * =========================================================================
-     * INICIALIZACIÓN DEL MAPA Y YACIMIENTOS (PATCHES)
-     * =========================================================================
-     */
-    function initWorld() {
-      state.grid = [];
-      for (let y = 0; y < WORLD_CONFIG.rows; y++) {
-        const row = [];
-        for (let x = 0; x < WORLD_CONFIG.cols; x++) {
-          row.push({ resource: null, building: null });
-        }
-        state.grid.push(row);
-      }
-
-      // Parches de recursos distribuidos alrededor del Hub central
-      const patches = [
-        // Círculos grises (Oeste del Hub)
-        { shape: 'circle_gray', tiles: [[8, 8], [9, 8], [8, 9], [9, 9], [8, 10]] },
-        // Cuadrados grises (Este del Hub)
-        { shape: 'square_gray', tiles: [[18, 8], [19, 8], [18, 9], [19, 9], [19, 10]] },
-        // Círculos rojos (Norte del Hub)
-        { shape: 'circle_red', tiles: [[12, 4], [13, 4], [14, 4], [13, 5], [14, 5]] },
-        // Cuadrados azules (Sur del Hub)
-        { shape: 'square_blue', tiles: [[12, 14], [13, 14], [14, 14], [13, 15], [14, 15]] }
-      ];
-
-      patches.forEach(patch => {
-        patch.tiles.forEach(([x, y]) => {
-          if (inBounds(x, y) && !isHubTile(x, y)) {
-            state.grid[y][x].resource = patch.shape;
-          }
-        });
-      });
-    }
-
+    // =========================================================================
+    // 3. GENERACIÓN DEL MUNDO 240x240 Y UTILIDADES DE CUADRÍCULA
+    // =========================================================================
     function inBounds(x, y) {
-      return x >= 0 && x < WORLD_CONFIG.cols && y >= 0 && y < WORLD_CONFIG.rows;
+      return x >= 0 && y >= 0 && x < WORLD_CONFIG.gridSize && y < WORLD_CONFIG.gridSize;
     }
 
     function isHubTile(x, y) {
-      const { hubPos, hubSize } = WORLD_CONFIG;
       return (
-        x >= hubPos.x &&
-        x < hubPos.x + hubSize &&
-        y >= hubPos.y &&
-        y < hubPos.y + hubSize
+        x >= WORLD_CONFIG.hubX &&
+        x <= WORLD_CONFIG.hubX + 1 &&
+        y >= WORLD_CONFIG.hubY &&
+        y <= WORLD_CONFIG.hubY + 1
       );
     }
 
-    function getCurrentLevel() {
-      if (state.levelIndex < LEVELS.length) {
-        return LEVELS[state.levelIndex];
-      }
-      const extra = state.levelIndex - LEVELS.length + 1;
-      const pool = ['half_circle_gray', 'half_circle_red', 'diamond_blue'];
+    function getDoubleSecondaryCoords(x, y, dir) {
+      const rightDir = (dir + 1) % 4;
       return {
-        level: state.levelIndex + 1,
-        title: `Contrato Libre #${extra}`,
-        shape: pool[extra % pool.length],
-        target: 40 + extra * 15
+        x: x + DIRS[rightDir].dx,
+        y: y + DIRS[rightDir].dy
       };
     }
 
-    function centerCameraOnHub() {
-      const { hubPos, hubSize, tileSize } = WORLD_CONFIG;
-      const hubCenterX = (hubPos.x + hubSize / 2) * tileSize;
-      const hubCenterY = (hubPos.y + hubSize / 2) * tileSize;
-      state.camera.x = Math.round(canvas.width / 2 - hubCenterX);
-      state.camera.y = Math.round(canvas.height / 2 - hubCenterY);
+    function createSeededRng(seed) {
+      let s = seed >>> 0;
+      return function () {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
     }
 
-    /**
-     * =========================================================================
-     * GUARDADO Y CARGA AUTOMÁTICA EN LOCALSTORAGE
-     * =========================================================================
-     */
+    function createBuildingInstance(type, dir = 1, inDir = null, isSecondary = false, parentPos = null) {
+      return {
+        type,
+        dir,
+        inDir: inDir !== null ? inDir : (dir + 2) % 4,
+        isSecondary,
+        parentPos,
+        timer: 0,
+        holdingShape: null,
+        holdingDye: null,
+        cutterOutputs: null
+      };
+    }
+
+    function paintResourceCluster(cx, cy, radius, shapeId, rng) {
+      for (let dy = -radius; dy <= radius; dy++) {
+        for (let dx = -radius; dx <= radius; dx++) {
+          const tx = cx + dx;
+          const ty = cy + dy;
+          if (!inBounds(tx, ty) || isHubTile(tx, ty)) continue;
+          const dist = Math.hypot(dx, dy);
+          if (dist <= radius - 0.35 + (rng() - 0.5) * 0.8) {
+            state.grid[ty][tx].resource = shapeId;
+          }
+        }
+      }
+    }
+
+    function generateWorld() {
+      const N = WORLD_CONFIG.gridSize;
+      state.grid = Array.from({ length: N }, () =>
+        Array.from({ length: N }, () => ({ resource: null, building: null }))
+      );
+
+      const rng = createSeededRng(20260519);
+      const hx = WORLD_CONFIG.hubX;
+      const hy = WORLD_CONFIG.hubY;
+
+      // Yacimientos iniciales garantizados cerca del Hub
+      paintResourceCluster(hx - 7, hy - 4, 2, 'circle', rng);
+      paintResourceCluster(hx + 8, hy - 3, 2, 'square', rng);
+      paintResourceCluster(hx - 6, hy + 8, 2, 'dye_red', rng);
+      paintResourceCluster(hx + 7, hy + 8, 2, 'dye_blue', rng);
+
+      // Yacimientos repartidos por todo el mapa de 240x240
+      const pool = ['circle', 'square', 'dye_red', 'dye_blue', 'dye_yellow', 'star'];
+      for (let i = 0; i < 165; i++) {
+        const rx = Math.floor(rng() * (N - 12)) + 6;
+        const ry = Math.floor(rng() * (N - 12)) + 6;
+        if (Math.hypot(rx - hx, ry - hy) < 12) continue;
+
+        const dist = Math.hypot(rx - hx, ry - hy);
+        let type = pool[Math.floor(rng() * 4)];
+        if (dist > 38 && rng() < 0.38) {
+          type = rng() < 0.5 ? 'star' : 'dye_yellow';
+        }
+        const rad = 2 + Math.floor(rng() * 2);
+        paintResourceCluster(rx, ry, rad, type, rng);
+      }
+      state.minimapDirty = true;
+    }
+
+    // =========================================================================
+    // 4. GUARDADO Y CARGA EN LOCALSTORAGE
+    // =========================================================================
     function saveGame() {
       try {
         const buildings = [];
-        for (let y = 0; y < WORLD_CONFIG.rows; y++) {
-          for (let x = 0; x < WORLD_CONFIG.cols; x++) {
+        for (let y = 0; y < WORLD_CONFIG.gridSize; y++) {
+          for (let x = 0; x < WORLD_CONFIG.gridSize; x++) {
             const b = state.grid[y][x].building;
-            if (b) {
-              buildings.push({ x, y, type: b.type, dir: b.dir, inDir: b.inDir });
+            if (b && !b.isSecondary) {
+              buildings.push({
+                x,
+                y,
+                type: b.type,
+                dir: b.dir,
+                inDir: b.inDir
+              });
             }
           }
         }
-        localStorage.setItem(
-          WORLD_CONFIG.storageKey,
-          JSON.stringify({
-            levelIndex: state.levelIndex,
-            delivered: state.delivered,
-            buildings
-          })
-        );
-      } catch (err) {
-        console.warn('Error guardando partida:', err);
+        localStorage.setItem(SAVE_KEY, JSON.stringify({
+          levelIndex: state.levelIndex,
+          delivered: state.delivered,
+          buildings
+        }));
+      } catch (e) {
+        // Ignorar errores de cuota si ocurre
       }
     }
 
     function loadGame() {
       try {
-        const raw = localStorage.getItem(WORLD_CONFIG.storageKey);
+        const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return;
         const data = JSON.parse(raw);
-        state.levelIndex = data.levelIndex || 0;
-        state.delivered = data.delivered || 0;
+        if (typeof data.levelIndex === 'number') state.levelIndex = data.levelIndex;
+        if (typeof data.delivered === 'number') state.delivered = data.delivered;
+
         if (Array.isArray(data.buildings)) {
-          data.buildings.forEach(b => {
-            if (inBounds(b.x, b.y) && !isHubTile(b.x, b.y) && BUILDINGS[b.type]) {
-              state.grid[b.y][b.x].building = {
-                type: b.type,
-                dir: b.dir ?? 0,
-                inDir: b.inDir ?? b.dir ?? 0, // Permite curvas visuales en cintas
-                timer: 0,
-                holdingShape: null
-              };
+          for (const b of data.buildings) {
+            if (!inBounds(b.x, b.y) || isHubTile(b.x, b.y) || !BUILDINGS[b.type]) continue;
+            const dir = b.dir ?? 1;
+            if (b.type === 'cutter' || b.type === 'painter') {
+              const sec = getDoubleSecondaryCoords(b.x, b.y, dir);
+              if (inBounds(sec.x, sec.y) && !isHubTile(sec.x, sec.y)) {
+                state.grid[b.y][b.x].building = createBuildingInstance(b.type, dir, b.inDir, false, null);
+                state.grid[sec.y][sec.x].building = createBuildingInstance(b.type, dir, b.inDir, true, { x: b.x, y: b.y });
+              }
+            } else {
+              state.grid[b.y][b.x].building = createBuildingInstance(b.type, dir, b.inDir);
             }
-          });
+          }
         }
+        state.minimapDirty = true;
       } catch (err) {
-        console.warn('Error cargando partida:', err);
+        // Si el guardado está corrupto, continuar con el mundo limpio
       }
     }
 
-    /**
-     * =========================================================================
-     * CONSTRUCCIÓN DEL DOCK INFERIOR Y ACTUALIZACIÓN DEL HUD
-     * =========================================================================
-     */
-    function initDockUI() {
-      const container = document.getElementById('dockBuildings');
-      container.innerHTML = '';
-
-      Object.values(BUILDINGS).forEach(b => {
-        const btn = document.createElement('button');
-        btn.id = `dock-btn-${b.id}`;
-        btn.onclick = () => selectTool(b.id);
-        btn.className = 'shapez-dock-btn rounded-xl w-14 h-16 sm:w-16 sm:h-[68px] flex flex-col items-center justify-center gap-1 shrink-0 relative';
-        btn.title = `${b.name} (${b.key})`;
-
-        // Mini-canvas para dibujar el icono vectorial exacto del edificio
-        const iconCanvas = document.createElement('canvas');
-        iconCanvas.width = 32;
-        iconCanvas.height = 32;
-        const ictx = iconCanvas.getContext('2d');
-        drawBuildingSprite(ictx, { type: b.id, dir: 0, inDir: 0, timer: 0 }, 2, 2, 28, 1);
-
-        btn.innerHTML = `<span class="text-[10px] font-mono-shapez font-bold text-slate-400 absolute top-1 left-1.5">${b.key}</span>`;
-        btn.appendChild(iconCanvas);
-
-        const label = document.createElement('span');
-        label.className = 'text-[10px] font-bold text-[#2b2e33]';
-        label.textContent = b.name;
-        btn.appendChild(label);
-
-        container.appendChild(btn);
-      });
-
-      updateDockSelection();
-    }
-
-    function selectTool(toolId) {
-      state.selectedTool = toolId;
-      updateDockSelection();
-    }
-
-    function rotateTool() {
-      state.rotation = (state.rotation + 1) % 4;
-      document.getElementById('dockDirText').textContent = DIRS[state.rotation].label;
-    }
-
-    function updateDockSelection() {
-      document.querySelectorAll('.shapez-dock-btn').forEach(btn => btn.classList.remove('active'));
-      const activeBtn = document.getElementById(`dock-btn-${state.selectedTool}`);
-      if (activeBtn) activeBtn.classList.add('active');
-    }
-
-    function setSimSpeed(speed) {
-      state.simSpeed = speed;
-      [0, 1, 2].forEach(s => {
-        const btn = document.getElementById(`btnSpeed${s}`);
-        if (s === speed) {
-          btn.className = 'w-8 h-8 rounded-lg text-xs font-bold bg-[#4a90e2] text-white shadow-sm flex items-center justify-center transition';
-        } else {
-          btn.className = 'w-8 h-8 rounded-lg text-xs font-bold text-slate-500 hover:bg-slate-100 flex items-center justify-center transition';
-        }
-      });
-    }
-
-    function updateHUD() {
-      const lvl = getCurrentLevel();
-      document.getElementById('hudLevelBadge').textContent = `LVL ${lvl.level}`;
-      document.getElementById('hudLevelTitle').textContent = lvl.title;
-      document.getElementById('hudGoalCount').textContent = `${state.delivered} / ${lvl.target}`;
-
-      const pct = Math.min(100, Math.round((state.delivered / lvl.target) * 100));
-      document.getElementById('hudProgressBar').style.width = `${pct}%`;
-
-      // Dibujar forma objetivo en el HUD superior izquierdo
-      hudGoalCtx.clearRect(0, 0, 34, 34);
-      drawShapeGeometry(hudGoalCtx, lvl.shape, 17, 17, 11);
-
-      // Calcular rendimiento items/min en ventana móvil de 15 segundos
-      const now = performance.now();
-      state.deliveryTimestamps = state.deliveryTimestamps.filter(t => now - t <= 15000);
-      const perMin = Math.round((state.deliveryTimestamps.length / 15) * 60);
-      document.getElementById('hudThroughput').textContent = `${perMin} / min`;
-    }
-
-    function showToast(msg) {
-      const banner = document.getElementById('toastBanner');
-      document.getElementById('toastText').textContent = msg;
-      banner.classList.remove('opacity-0');
-      banner.classList.add('opacity-100');
-      clearTimeout(banner._timer);
-      banner._timer = setTimeout(() => {
-        banner.classList.remove('opacity-100');
-        banner.classList.add('opacity-0');
-      }, 2400);
-    }
-
-    function toggleHelpModal() {
-      document.getElementById('helpModal').classList.toggle('hidden');
-    }
-
-    function handleClearFactory() {
-      const btn = document.getElementById('btnClearFactory');
-      if (!state.confirmClear) {
-        state.confirmClear = true;
-        btn.textContent = '¿Confirmar?';
-        btn.classList.add('text-rose-600', 'border-rose-400', 'bg-rose-50');
-        setTimeout(() => {
-          state.confirmClear = false;
-          btn.textContent = 'Limpiar';
-          btn.classList.remove('text-rose-600', 'border-rose-400', 'bg-rose-50');
-        }, 2800);
-        return;
-      }
-
-      state.confirmClear = false;
-      btn.textContent = 'Limpiar';
-      btn.classList.remove('text-rose-600', 'border-rose-400', 'bg-rose-50');
-
-      for (let y = 0; y < WORLD_CONFIG.rows; y++) {
-        for (let x = 0; x < WORLD_CONFIG.cols; x++) {
-          state.grid[y][x].building = null;
-        }
-      }
-      state.items = [];
-      saveGame();
-      showToast('Fábrica despejada');
-    }
-
-    /**
-     * =========================================================================
-     * COLOCACIÓN DE EDIFICIOS Y ORIENTACIÓN AUTOMÁTICA DE CURVAS EN CINTAS
-     * =========================================================================
-     */
-    function placeOrDeleteAt(x, y, forceDelete = false, customInDir = null) {
-      if (!inBounds(x, y) || isHubTile(x, y)) return;
-
+    // =========================================================================
+    // 5. CONSTRUCCIÓN Y DEMOLICIÓN EN EL TABLERO
+    // =========================================================================
+    function removeBuildingAt(x, y) {
+      if (!inBounds(x, y) || isHubTile(x, y)) return false;
       const cell = state.grid[y][x];
+      const b = cell.building;
+      if (!b) return false;
 
-      if (forceDelete || state.selectedTool === 'delete') {
-        if (cell.building) {
-          cell.building = null;
-          state.items = state.items.filter(it => Math.round(it.x) !== x || Math.round(it.y) !== y);
-          saveGame();
+      if (b.type === 'cutter' || b.type === 'painter') {
+        const mainX = b.isSecondary && b.parentPos ? b.parentPos.x : x;
+        const mainY = b.isSecondary && b.parentPos ? b.parentPos.y : y;
+        const mainB = inBounds(mainX, mainY) ? state.grid[mainY][mainX].building : null;
+        if (mainB && (mainB.type === 'cutter' || mainB.type === 'painter')) {
+          const sec = getDoubleSecondaryCoords(mainX, mainY, mainB.dir);
+          state.grid[mainY][mainX].building = null;
+          if (inBounds(sec.x, sec.y) && state.grid[sec.y][sec.x].building?.type === mainB.type) {
+            state.grid[sec.y][sec.x].building = null;
+          }
+          state.items = state.items.filter(
+            it => (Math.round(it.x) !== mainX || Math.round(it.y) !== mainY) &&
+                  (Math.round(it.x) !== sec.x || Math.round(it.y) !== sec.y)
+          );
+          state.minimapDirty = true;
+          return true;
         }
-        return;
       }
 
+      cell.building = null;
+      state.items = state.items.filter(it => Math.round(it.x) !== x || Math.round(it.y) !== y);
+      state.minimapDirty = true;
+      return true;
+    }
+
+    function placeBuildingAt(x, y, dragFromTile = null) {
+      if (!inBounds(x, y) || isHubTile(x, y)) return;
       const def = BUILDINGS[state.selectedTool];
       if (!def) return;
 
-      if (def.requiresResource && !cell.resource) {
-        if (!state.isDraggingBuild) {
-          showToast('Coloca el Extractor sobre un yacimiento del suelo');
+      const cell = state.grid[y][x];
+      let outDir = state.rotation;
+      let inDir = (outDir + 2) % 4;
+
+      // Máquinas dobles 1x2 en paralelo (Cortadora y Pintor)
+      if (def.id === 'cutter' || def.id === 'painter') {
+        const sec = getDoubleSecondaryCoords(x, y, outDir);
+        if (!inBounds(sec.x, sec.y) || isHubTile(sec.x, sec.y)) {
+          showToast(`No hay espacio libre a la derecha para el ${def.name} 1×2`);
+          return;
         }
+        removeBuildingAt(x, y);
+        removeBuildingAt(sec.x, sec.y);
+
+        state.grid[y][x].building = createBuildingInstance(def.id, outDir, inDir, false, null);
+        state.grid[sec.y][sec.x].building = createBuildingInstance(def.id, outDir, inDir, true, { x, y });
+        state.minimapDirty = true;
+        saveGame();
         return;
       }
 
-      const outDir = def.rotatable ? state.rotation : 0;
-      const inDir = customInDir !== null ? customInDir : outDir;
+      // Si había una máquina 1x2 ocupando esta casilla, limpiarla completa antes de construir
+      if (cell.building?.type === 'cutter' || cell.building?.type === 'painter') {
+        removeBuildingAt(x, y);
+      }
 
-      cell.building = {
-        type: def.id,
-        dir: outDir,
-        inDir: inDir,
-        timer: 0,
-        holdingShape: null
-      };
+      // Auto-orientación y curvas de cintas al arrastrar
+      if (def.id === 'belt' && dragFromTile) {
+        const dx = x - dragFromTile.x;
+        const dy = y - dragFromTile.y;
+        if (Math.abs(dx) + Math.abs(dy) === 1) {
+          let moveDir = 1;
+          if (dy === -1) moveDir = 0;
+          else if (dx === 1) moveDir = 1;
+          else if (dy === 1) moveDir = 2;
+          else if (dx === -1) moveDir = 3;
 
+          outDir = moveDir;
+          inDir = (moveDir + 2) % 4;
+          state.rotation = moveDir;
+
+          const prevCell = state.grid[dragFromTile.y]?.[dragFromTile.x];
+          if (prevCell?.building?.type === 'belt') {
+            prevCell.building.dir = moveDir;
+          }
+        }
+      } else if (def.id === 'belt') {
+        // Detectar si hay alguna cinta o máquina vecina apuntando hacia esta casilla para orientar su entrada
+        for (let d = 0; d < 4; d++) {
+          const oppDir = (d + 2) % 4;
+          if (d === outDir) continue;
+          const nx = x + DIRS[d].dx;
+          const ny = y + DIRS[d].dy;
+          if (!inBounds(nx, ny)) continue;
+          const nb = state.grid[ny][nx].building;
+          if (nb && nb.dir === oppDir && nb.type !== 'trash') {
+            inDir = d;
+            break;
+          }
+        }
+      }
+
+      if (def.id === 'extractor' && !cell.resource) {
+        showToast('Coloca el Extractor sobre un yacimiento de recursos');
+      }
+
+      cell.building = createBuildingInstance(def.id, outDir, inDir);
+      state.minimapDirty = true;
       saveGame();
     }
 
-    /**
-     * =========================================================================
-     * ACTUALIZACIÓN DE LA SIMULACIÓN (UPDATE)
-     * =========================================================================
-     */
-    function update(dt) {
-      // Movimiento de cámara con teclado (WASD / Flechas)
-      const camSpeed = 420 * dt;
-      if (state.keysPressed['w'] || state.keysPressed['arrowup']) state.camera.y += camSpeed;
-      if (state.keysPressed['s'] || state.keysPressed['arrowdown']) state.camera.y -= camSpeed;
-      if (state.keysPressed['a'] || state.keysPressed['arrowleft']) state.camera.x += camSpeed;
-      if (state.keysPressed['d'] || state.keysPressed['arrowright']) state.camera.x -= camSpeed;
-
-      if (state.simSpeed === 0) return;
-      const scaledDt = dt * state.simSpeed;
-      state.animTime += scaledDt;
-
-      // 1. Procesar producción de Extractores y Cortadores
-      for (let y = 0; y < WORLD_CONFIG.rows; y++) {
-        for (let x = 0; x < WORLD_CONFIG.cols; x++) {
-          const cell = state.grid[y][x];
-          const b = cell.building;
-          if (!b) continue;
-
-          // EXTRACTOR
-          if (b.type === 'extractor' && cell.resource) {
-            b.timer += scaledDt;
-            if (b.timer >= WORLD_CONFIG.extractorTime) {
-              const vec = DIRS[b.dir];
-              const tx = x + vec.dx;
-              const ty = y + vec.dy;
-              if (canReceiveFrom(tx, ty, b.dir) && !isCellBusy(tx, ty)) {
-                spawnShape(cell.resource, x + 0.5, y + 0.5, tx, ty, b.dir);
-                b.timer = 0;
-              }
-            }
-          }
-
-          // CORTADOR / PROCESADOR
-          if (b.type === 'cutter' && b.holdingShape) {
-            b.timer += scaledDt;
-            if (b.timer >= WORLD_CONFIG.cutterTime) {
-              const vec = DIRS[b.dir];
-              const tx = x + vec.dx;
-              const ty = y + vec.dy;
-              const resultShape = RECIPES.cutter[b.holdingShape] || b.holdingShape;
-              if (canReceiveFrom(tx, ty, b.dir) && !isCellBusy(tx, ty)) {
-                spawnShape(resultShape, x + 0.5, y + 0.5, tx, ty, b.dir);
-                b.holdingShape = null;
-                b.timer = 0;
-              }
-            }
-          }
-        }
+    // =========================================================================
+    // 6. SIMULACIÓN DE PIEZAS Y MÁQUINAS
+    // =========================================================================
+    function getCurrentLevelTarget() {
+      if (state.levelIndex < LEVELS.length) {
+        return LEVELS[state.levelIndex];
       }
+      const extraIndex = state.levelIndex - LEVELS.length;
+      const cycle = [
+        { target: 'circle_red',  base: 75,  label: 'Círculo rojo' },
+        { target: 'square_blue', base: 90,  label: 'Cuadrado azul' },
+        { target: 'star_yellow', base: 110, label: 'Estrella dorada' }
+      ];
+      const item = cycle[extraIndex % cycle.length];
+      return {
+        target: item.target,
+        count: item.base + Math.floor(extraIndex / cycle.length) * 35,
+        label: item.label
+      };
+    }
 
-      // 2. Avanzar piezas sobre las cintas
-      const stepDist = WORLD_CONFIG.beltSpeed * scaledDt;
-      for (let i = state.items.length - 1; i >= 0; i--) {
-        const item = state.items[i];
-        const targetX = item.tx + 0.5;
-        const targetY = item.ty + 0.5;
-        const dx = targetX - item.x;
-        const dy = targetY - item.y;
-        const dist = Math.hypot(dx, dy);
-
-        if (dist > stepDist) {
-          item.x += (dx / dist) * stepDist;
-          item.y += (dy / dist) * stepDist;
-        } else {
-          item.x = targetX;
-          item.y = targetY;
-
-          // Entrega al Hub Central
-          if (isHubTile(item.tx, item.ty)) {
-            registerHubDelivery(item.shape);
-            state.items.splice(i, 1);
-            continue;
-          }
-
-          const cell = inBounds(item.tx, item.ty) ? state.grid[item.ty][item.tx] : null;
-          const b = cell ? cell.building : null;
-          if (!b) continue;
-
-          // Basurero
-          if (b.type === 'trash') {
-            state.items.splice(i, 1);
-            continue;
-          }
-
-          // Cortador
-          if (b.type === 'cutter') {
-            if (!b.holdingShape) {
-              b.holdingShape = item.shape;
-              b.timer = 0;
-              state.items.splice(i, 1);
-            }
-            continue;
-          }
-
-          // Cinta transportadora
-          if (b.type === 'belt') {
-            const outVec = DIRS[b.dir];
-            const nx = item.tx + outVec.dx;
-            const ny = item.ty + outVec.dy;
-            if (canReceiveFrom(nx, ny, b.dir) && !isCellBusy(nx, ny, item.id)) {
-              item.tx = nx;
-              item.ty = ny;
-              item.dir = b.dir;
-            }
-          }
+    function deliverItemToHub(shapeId) {
+      const current = getCurrentLevelTarget();
+      if (shapeId === current.target) {
+        state.delivered++;
+        state.deliveryTimestamps.push(performance.now());
+        if (state.delivered >= current.count) {
+          state.levelIndex++;
+          state.delivered = 0;
+          state.speedMultiplier = 1 + Math.min(1.5, state.levelIndex * 0.08);
+          showToast(`¡Nivel ${state.levelIndex + 1} desbloqueado!`);
         }
+        saveGame();
       }
     }
 
-    function canReceiveFrom(x, y, fromDir) {
+    function canBuildingAcceptItem(x, y, fromDir, shapeId) {
       if (!inBounds(x, y)) return false;
       if (isHubTile(x, y)) return true;
 
       const b = state.grid[y][x].building;
       if (!b) return false;
 
+      if (b.type === 'trash') return true;
+
       if (b.type === 'belt') {
-        const opposite = (fromDir + 2) % 4;
-        return b.dir !== opposite;
+        // Evitar que una cinta reciba desde su propia salida (permite fusión desde detrás y ambos laterales)
+        if ((fromDir + 2) % 4 === b.dir) return false;
+        const occupied = state.items.some(
+          it => Math.round(it.x) === x && Math.round(it.y) === y && it.progress < 0.52
+        );
+        return !occupied;
       }
+
       if (b.type === 'cutter') {
-        return b.dir === fromDir && !b.holdingShape;
+        const mainB = b.isSecondary && b.parentPos
+          ? state.grid[b.parentPos.y]?.[b.parentPos.x]?.building
+          : b;
+        if (!mainB || mainB.type !== 'cutter') return false;
+        if (fromDir !== mainB.dir) return false;
+        if (!RECIPES.cutter[shapeId]) return false;
+        return !mainB.holdingShape && !mainB.cutterOutputs;
       }
-      if (b.type === 'trash') {
+
+      if (b.type === 'painter') {
+        const mainB = b.isSecondary && b.parentPos
+          ? state.grid[b.parentPos.y]?.[b.parentPos.x]?.building
+          : b;
+        if (!mainB || mainB.type !== 'painter') return false;
+        const shapeDef = SHAPES[shapeId];
+        if (!shapeDef) return false;
+        if (fromDir !== mainB.dir) return false;
+
+        // Carril izquierdo: pieza | Carril derecho: tinte
+        if (!b.isSecondary) {
+          return !shapeDef.isDye && !mainB.holdingShape;
+        }
+        return Boolean(shapeDef.isDye) && !mainB.holdingDye;
+      }
+
+      return false;
+    }
+
+    function depositIntoBuilding(b, fromDir, shapeId) {
+      if (b.type === 'trash') return true;
+      if (b.type === 'cutter') {
+        const mainB = b.isSecondary && b.parentPos
+          ? state.grid[b.parentPos.y]?.[b.parentPos.x]?.building
+          : b;
+        if (!mainB) return false;
+        mainB.holdingShape = shapeId;
+        mainB.timer = 0;
+        return true;
+      }
+      if (b.type === 'painter') {
+        const mainB = b.isSecondary && b.parentPos
+          ? state.grid[b.parentPos.y]?.[b.parentPos.x]?.building
+          : b;
+        if (!mainB) return false;
+        if (!b.isSecondary) {
+          mainB.holdingShape = shapeId;
+        } else {
+          mainB.holdingDye = shapeId;
+        }
+        mainB.timer = 0;
         return true;
       }
       return false;
     }
 
-    function isCellBusy(x, y, ignoreId = -1) {
-      if (isHubTile(x, y)) return false;
-      for (const it of state.items) {
-        if (it.id === ignoreId) continue;
-        if (it.tx === x && it.ty === y) return true;
-        if (Math.floor(it.x) === x && Math.floor(it.y) === y) return true;
+    function emitItemFromPort(fromX, fromY, outDir, shapeId) {
+      const nx = fromX + DIRS[outDir].dx;
+      const ny = fromY + DIRS[outDir].dy;
+      if (!inBounds(nx, ny)) return false;
+
+      if (isHubTile(nx, ny)) {
+        deliverItemToHub(shapeId);
+        return true;
       }
+
+      const targetB = state.grid[ny][nx].building;
+      if (!targetB) return false;
+
+      if (targetB.type === 'belt') {
+        if (!canBuildingAcceptItem(nx, ny, outDir, shapeId)) return false;
+        state.items.push({
+          shape: shapeId,
+          x: nx,
+          y: ny,
+          fromDir: outDir,
+          toDir: targetB.dir,
+          progress: 0.05
+        });
+        return true;
+      }
+
+      if (canBuildingAcceptItem(nx, ny, outDir, shapeId)) {
+        return depositIntoBuilding(targetB, outDir, shapeId);
+      }
+
       return false;
     }
 
-    function spawnShape(shape, x, y, tx, ty, dir) {
-      state.items.push({
-        id: state.nextItemId++,
-        shape,
-        x,
-        y,
-        tx,
-        ty,
-        dir
-      });
-    }
+    function updateSimulation(dt) {
+      const effectiveDt = dt * state.speedMultiplier;
 
-    function registerHubDelivery(shapeId) {
-      const lvl = getCurrentLevel();
-      if (shapeId === lvl.shape) {
-        state.delivered++;
-        state.deliveryTimestamps.push(performance.now());
+      // 1. Actualizar máquinas activas
+      for (let y = 0; y < WORLD_CONFIG.gridSize; y++) {
+        for (let x = 0; x < WORLD_CONFIG.gridSize; x++) {
+          const cell = state.grid[y][x];
+          const b = cell.building;
+          if (!b) continue;
 
-        if (state.delivered >= lvl.target) {
-          state.levelIndex++;
-          state.delivered = 0;
-          const next = getCurrentLevel();
-          showToast(`¡LVL ${lvl.level} completado! Siguiente: ${next.title}`);
-        }
-        updateHUD();
-        saveGame();
-      }
-    }
+          // EXTRACTOR
+          if (b.type === 'extractor') {
+            if (cell.resource) {
+              b.timer += effectiveDt;
+              if (b.timer >= WORLD_CONFIG.extractorTime) {
+                if (emitItemFromPort(x, y, b.dir, cell.resource)) {
+                  b.timer = 0;
+                } else {
+                  b.timer = WORLD_CONFIG.extractorTime;
+                }
+              }
+            }
+          }
 
-    /**
-     * =========================================================================
-     * RENDERIZADO EN CANVAS — ESTÉTICA EXACTA DE SHAPEZ.IO
-     * =========================================================================
-     */
-    function render() {
-      const w = canvas.width;
-      const h = canvas.height;
-      const ts = WORLD_CONFIG.tileSize;
+          // CORTADORA 1x2 EN PARALELO
+          else if (b.type === 'cutter' && !b.isSecondary) {
+            if (b.holdingShape && !b.cutterOutputs) {
+              b.timer += effectiveDt;
+              if (b.timer >= WORLD_CONFIG.cutterTime) {
+                const pair = RECIPES.cutter[b.holdingShape];
+                if (pair) {
+                  b.cutterOutputs = [pair[0], pair[1]];
+                }
+                b.holdingShape = null;
+                b.timer = 0;
+              }
+            }
 
-      // 1. Fondo blanco/gris muy claro de Shapez (#f4f5f7)
-      ctx.fillStyle = '#f4f5f7';
-      ctx.fillRect(0, 0, w, h);
+            if (b.cutterOutputs) {
+              const frontDir = b.dir;
+              const sec = getDoubleSecondaryCoords(x, y, b.dir);
 
-      ctx.save();
-      ctx.translate(state.camera.x, state.camera.y);
+              const leftOutX = x + DIRS[frontDir].dx;
+              const leftOutY = y + DIRS[frontDir].dy;
+              const rightOutX = sec.x + DIRS[frontDir].dx;
+              const rightOutY = sec.y + DIRS[frontDir].dy;
 
-      const mapW = WORLD_CONFIG.cols * ts;
-      const mapH = WORLD_CONFIG.rows * ts;
+              const hasLeftReceiver = inBounds(leftOutX, leftOutY) && (isHubTile(leftOutX, leftOutY) || Boolean(state.grid[leftOutY][leftOutX].building));
+              const hasRightReceiver = inBounds(rightOutX, rightOutY) && (isHubTile(rightOutX, rightOutY) || Boolean(state.grid[rightOutY][rightOutX].building));
 
-      // Sombra y área activa del tablero
-      ctx.fillStyle = '#f8f9fb';
-      ctx.fillRect(0, 0, mapW, mapH);
+              if (b.cutterOutputs[0] && hasLeftReceiver) {
+                if (emitItemFromPort(x, y, frontDir, b.cutterOutputs[0])) {
+                  b.cutterOutputs[0] = null;
+                  if (!hasRightReceiver) b.cutterOutputs[1] = null;
+                }
+              }
+              if (b.cutterOutputs && b.cutterOutputs[1] && hasRightReceiver) {
+                if (emitItemFromPort(sec.x, sec.y, frontDir, b.cutterOutputs[1])) {
+                  b.cutterOutputs[1] = null;
+                  if (!hasLeftReceiver) b.cutterOutputs[0] = null;
+                }
+              }
 
-      // 2. Cuadrícula fina (#e3e6ea) y líneas de chunk cada 8 celdas (#d5d9df)
-      for (let x = 0; x <= WORLD_CONFIG.cols; x++) {
-        const px = x * ts;
-        const isChunk = x % WORLD_CONFIG.chunkSize === 0;
-        ctx.strokeStyle = isChunk ? '#d5d9df' : '#e3e6ea';
-        ctx.lineWidth = isChunk ? 1.5 : 1;
-        ctx.beginPath();
-        ctx.moveTo(px, 0);
-        ctx.lineTo(px, mapH);
-        ctx.stroke();
-      }
-      for (let y = 0; y <= WORLD_CONFIG.rows; y++) {
-        const py = y * ts;
-        const isChunk = y % WORLD_CONFIG.chunkSize === 0;
-        ctx.strokeStyle = isChunk ? '#d5d9df' : '#e3e6ea';
-        ctx.lineWidth = isChunk ? 1.5 : 1;
-        ctx.beginPath();
-        ctx.moveTo(0, py);
-        ctx.lineTo(mapW, py);
-        ctx.stroke();
-      }
+              if (b.cutterOutputs && !b.cutterOutputs[0] && !b.cutterOutputs[1]) {
+                b.cutterOutputs = null;
+              }
+            }
+          }
 
-      // 3. Yacimientos de recursos integrados en el suelo
-      for (let y = 0; y < WORLD_CONFIG.rows; y++) {
-        for (let x = 0; x < WORLD_CONFIG.cols; x++) {
-          const res = state.grid[y][x].resource;
-          if (res) {
-            drawResourcePatch(ctx, res, x * ts, y * ts, ts);
+          // PINTOR 1x2 EN PARALELO
+          else if (b.type === 'painter' && !b.isSecondary) {
+            if (b.holdingShape && b.holdingDye) {
+              b.timer += effectiveDt;
+              if (b.timer >= WORLD_CONFIG.painterTime) {
+                const baseDef = SHAPES[b.holdingShape];
+                const paintedId = baseDef && RECIPES.painter[baseDef.kind]?.[b.holdingDye];
+                const resultShape = paintedId || b.holdingShape;
+
+                if (emitItemFromPort(x, y, b.dir, resultShape)) {
+                  b.holdingShape = null;
+                  b.holdingDye = null;
+                  b.timer = 0;
+                } else {
+                  b.timer = WORLD_CONFIG.painterTime;
+                }
+              }
+            }
           }
         }
       }
 
-      // 4. Máquinas y cintas transportadoras
-      for (let y = 0; y < WORLD_CONFIG.rows; y++) {
-        for (let x = 0; x < WORLD_CONFIG.cols; x++) {
-          const b = state.grid[y][x].building;
-          if (b) {
-            drawBuildingSprite(ctx, b, x * ts, y * ts, ts, 1);
-          }
+      // 2. Mover piezas sobre las cintas transportadoras
+      const nextItems = [];
+      for (let i = 0; i < state.items.length; i++) {
+        const it = state.items[i];
+        const gx = Math.round(it.x);
+        const gy = Math.round(it.y);
+        if (!inBounds(gx, gy)) continue;
+
+        const b = state.grid[gy][gx].building;
+        if (!b || b.type !== 'belt') continue;
+
+        it.toDir = b.dir;
+        it.progress += WORLD_CONFIG.beltSpeed * effectiveDt;
+
+        // Evitar colisiones con otra pieza más adelantada en la misma cinta
+        const blockedAhead = state.items.some(
+          other =>
+            other !== it &&
+            Math.round(other.x) === gx &&
+            Math.round(other.y) === gy &&
+            other.progress > it.progress &&
+            other.progress - it.progress < 0.48
+        );
+        if (blockedAhead && it.progress > 0.5) {
+          it.progress = 0.5;
         }
-      }
 
-      // 5. Piezas geométricas en movimiento
-      for (const item of state.items) {
-        drawShapeGeometry(ctx, item.shape, item.x * ts, item.y * ts, ts * 0.27);
-      }
-
-      // 6. Hub Central estilo Shapez (#2b2e33)
-      drawShapezHub();
-
-      // 7. Fantasma de colocación bajo el cursor
-      drawCursorGhost();
-
-      ctx.restore();
-    }
-
-    // Yacimiento de recursos integrado en la cuadrícula (#d8dce3)
-    function drawResourcePatch(context, shapeId, px, py, size) {
-      context.save();
-      context.fillStyle = '#e5e8ee';
-      context.beginPath();
-      context.roundRect(px + 3, py + 3, size - 6, size - 6, 7);
-      context.fill();
-
-      context.globalAlpha = 0.65;
-      drawShapeGeometry(context, shapeId, px + size / 2, py + size / 2, size * 0.25);
-      context.restore();
-    }
-
-    // Dibuja edificios y cintas con soporte para curvas visuales
-    function drawBuildingSprite(context, b, px, py, size, alpha = 1) {
-      context.save();
-      context.globalAlpha = alpha;
-      const cx = px + size / 2;
-      const cy = py + size / 2;
-
-      if (b.type === 'belt') {
-        const inDir = b.inDir !== undefined ? b.inDir : b.dir;
-        const outDir = b.dir;
-        const trackW = size * 0.64;
-
-        context.lineCap = 'butt';
-        context.lineJoin = 'round';
-
-        // Si es cinta recta
-        if (inDir === outDir) {
-          const angle = DIRS[outDir].angle;
-          context.save();
-          context.translate(cx, cy);
-          context.rotate(angle);
-
-          // Carril gris claro (#c6cbd2) con borde sutil (#9aa1ab)
-          context.fillStyle = '#c6cbd2';
-          context.strokeStyle = '#9aa1ab';
-          context.lineWidth = 1.5;
-          context.fillRect(-size / 2, -trackW / 2, size, trackW);
-          context.beginPath();
-          context.moveTo(-size / 2, -trackW / 2);
-          context.lineTo(size / 2, -trackW / 2);
-          context.moveTo(-size / 2, trackW / 2);
-          context.lineTo(size / 2, trackW / 2);
-          context.stroke();
-
-          // Chevrones animados blancos/gris oscuro
-          const offset = ((state.animTime * 28) % 14) - 7;
-          context.strokeStyle = '#68707c';
-          context.lineWidth = 2.2;
-          context.lineCap = 'round';
-          for (let k = -1; k <= 0; k++) {
-            const ax = offset + k * 14;
-            context.beginPath();
-            context.moveTo(ax - 4, -6);
-            context.lineTo(ax + 3, 0);
-            context.lineTo(ax - 4, 6);
-            context.stroke();
+        if (it.progress >= 1.0) {
+          const nx = gx + DIRS[b.dir].dx;
+          const ny = gy + DIRS[b.dir].dy;
+          if (!inBounds(nx, ny)) {
+            it.progress = 1.0;
+            nextItems.push(it);
+            continue;
           }
-          context.restore();
+
+          if (isHubTile(nx, ny)) {
+            deliverItemToHub(it.shape);
+            continue;
+          }
+
+          const targetB = state.grid[ny][nx].building;
+          if (!targetB) {
+            it.progress = 1.0;
+            nextItems.push(it);
+            continue;
+          }
+
+          if (targetB.type === 'belt') {
+            if (canBuildingAcceptItem(nx, ny, b.dir, it.shape)) {
+              it.x = nx;
+              it.y = ny;
+              it.fromDir = b.dir;
+              it.toDir = targetB.dir;
+              it.progress -= 1.0;
+              nextItems.push(it);
+            } else {
+              it.progress = 1.0;
+              nextItems.push(it);
+            }
+          } else if (canBuildingAcceptItem(nx, ny, b.dir, it.shape)) {
+            depositIntoBuilding(targetB, b.dir, it.shape);
+          } else {
+            it.progress = 1.0;
+            nextItems.push(it);
+          }
         } else {
-          // Cinta curva (entra desde inDir y sale hacia outDir)
-          const entryVec = DIRS[(inDir + 2) % 4];
-          const exitVec = DIRS[outDir];
-
-          context.strokeStyle = '#9aa1ab';
-          context.lineWidth = trackW + 3;
-          context.beginPath();
-          context.moveTo(cx + entryVec.dx * (size / 2), cy + entryVec.dy * (size / 2));
-          context.quadraticCurveTo(cx, cy, cx + exitVec.dx * (size / 2), cy + exitVec.dy * (size / 2));
-          context.stroke();
-
-          context.strokeStyle = '#c6cbd2';
-          context.lineWidth = trackW;
-          context.stroke();
-
-          // Flecha indicadora de salida
-          drawSimpleArrow(context, cx, cy, size * 0.34, DIRS[outDir].angle, '#68707c');
+          nextItems.push(it);
         }
-      } else if (b.type === 'extractor') {
-        // Bloque compacto gris medio (#4b515a) con borde oscuro (#2b2e33)
-        const pad = size * 0.1;
-        context.fillStyle = '#4b515a';
-        context.strokeStyle = '#2b2e33';
-        context.lineWidth = 2;
-        context.beginPath();
-        context.roundRect(px + pad, py + pad, size - pad * 2, size - pad * 2, 7);
-        context.fill();
-        context.stroke();
-
-        // Círculo interior de progreso
-        const prog = Math.min(1, (b.timer || 0) / WORLD_CONFIG.extractorTime);
-        context.fillStyle = '#2b2e33';
-        context.beginPath();
-        context.arc(cx, cy, size * 0.22, 0, Math.PI * 2);
-        context.fill();
-
-        context.fillStyle = '#66d98c';
-        context.beginPath();
-        context.arc(cx, cy, size * 0.18 * Math.max(0.25, prog), 0, Math.PI * 2);
-        context.fill();
-
-        // Flecha blanca de salida
-        drawSimpleArrow(context, cx, cy, size * 0.42, DIRS[b.dir].angle, '#ffffff');
-      } else if (b.type === 'cutter') {
-        // Cortador / Procesador estilo Shapez (#555c66)
-        const pad = size * 0.08;
-        context.fillStyle = '#555c66';
-        context.strokeStyle = '#2b2e33';
-        context.lineWidth = 2;
-        context.beginPath();
-        context.roundRect(px + pad, py + pad, size - pad * 2, size - pad * 2, 7);
-        context.fill();
-        context.stroke();
-
-        // Detalle visual de cuchilla / sierra central
-        context.save();
-        context.translate(cx, cy);
-        context.rotate(DIRS[b.dir].angle);
-
-        context.fillStyle = '#2b2e33';
-        context.fillRect(-size * 0.18, -size * 0.24, size * 0.36, size * 0.48);
-
-        // Línea de corte roja/naranja estilo sierra
-        context.strokeStyle = '#ff6666';
-        context.lineWidth = 2.4;
-        context.beginPath();
-        context.moveTo(0, -size * 0.22);
-        context.lineTo(0, size * 0.22);
-        context.stroke();
-
-        // Barra de progreso si tiene una pieza dentro
-        if (b.holdingShape) {
-          const prog = Math.min(1, (b.timer || 0) / WORLD_CONFIG.cutterTime);
-          context.fillStyle = '#ffd966';
-          context.fillRect(-size * 0.16, size * 0.27, size * 0.32 * prog, 3);
-        }
-        context.restore();
-
-        drawSimpleArrow(context, cx, cy, size * 0.43, DIRS[b.dir].angle, '#ffffff');
-      } else if (b.type === 'trash') {
-        // Basurero gris oscuro con aspa roja suave (#e05a47)
-        const pad = size * 0.12;
-        context.fillStyle = '#3b3f46';
-        context.strokeStyle = '#2b2e33';
-        context.lineWidth = 2;
-        context.beginPath();
-        context.roundRect(px + pad, py + pad, size - pad * 2, size - pad * 2, 7);
-        context.fill();
-        context.stroke();
-
-        context.strokeStyle = '#e05a47';
-        context.lineWidth = 3;
-        context.lineCap = 'round';
-        const r = size * 0.18;
-        context.beginPath();
-        context.moveTo(cx - r, cy - r);
-        context.lineTo(cx + r, cy + r);
-        context.moveTo(cx + r, cy - r);
-        context.lineTo(cx - r, cy + r);
-        context.stroke();
       }
-
-      context.restore();
+      state.items = nextItems;
     }
 
-    function drawSimpleArrow(context, cx, cy, dist, angle, color) {
+    // =========================================================================
+    // 7. UTILIDADES DE DIBUJO VECTORIAL Y SPRITES HD
+    // =========================================================================
+    function roundRect(context, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.arcTo(x + w, y, x + w, y + h, radius);
+      context.arcTo(x + w, y + h, x, y + h, radius);
+      context.arcTo(x, y + h, x, y, radius);
+      context.arcTo(x, y, x + w, y, radius);
+      context.closePath();
+    }
+
+    function drawArrowBadge(context, x, y, angle, color, size) {
       context.save();
-      context.translate(cx, cy);
+      context.translate(x, y);
       context.rotate(angle);
       context.fillStyle = color;
       context.beginPath();
-      context.moveTo(dist, 0);
-      context.lineTo(dist - 7, -4.5);
-      context.lineTo(dist - 7, 4.5);
+      context.moveTo(0, -size);
+      context.lineTo(size * 0.85, size * 0.65);
+      context.lineTo(-size * 0.85, size * 0.65);
       context.closePath();
       context.fill();
       context.restore();
     }
 
-    // Dibuja las formas geométricas planas con contorno #222428 estilo Shapez
-    function drawShapeGeometry(context, shapeId, cx, cy, r) {
+    function drawShapeGraphic(context, shapeId, cx, cy, radius) {
       const def = SHAPES[shapeId];
       if (!def) return;
 
       context.save();
+      context.translate(cx, cy);
       context.fillStyle = def.fill;
-      context.strokeStyle = def.stroke;
-      context.lineWidth = 2;
+      context.strokeStyle = '#222428';
+      context.lineWidth = Math.max(1.4, radius * 0.16);
       context.lineJoin = 'round';
 
+      if (def.isDye) {
+        context.beginPath();
+        context.moveTo(0, -radius * 1.05);
+        context.bezierCurveTo(radius * 0.85, -radius * 0.15, radius * 0.85, radius * 0.95, 0, radius * 0.95);
+        context.bezierCurveTo(-radius * 0.85, radius * 0.95, -radius * 0.85, -radius * 0.15, 0, -radius * 1.05);
+        context.closePath();
+        context.fill();
+        context.stroke();
+        context.restore();
+        return;
+      }
+
+      if (def.half === 'left') {
+        context.beginPath();
+        context.rect(-radius * 1.3, -radius * 1.3, radius * 1.3, radius * 2.6);
+        context.clip();
+      } else if (def.half === 'right') {
+        context.beginPath();
+        context.rect(0, -radius * 1.3, radius * 1.3, radius * 2.6);
+        context.clip();
+      }
+
+      context.beginPath();
       if (def.kind === 'circle') {
-        context.beginPath();
-        context.arc(cx, cy, r, 0, Math.PI * 2);
-        context.fill();
-        context.stroke();
+        context.arc(0, 0, radius, 0, Math.PI * 2);
       } else if (def.kind === 'square') {
-        context.beginPath();
-        context.rect(cx - r * 0.88, cy - r * 0.88, r * 1.76, r * 1.76);
-        context.fill();
-        context.stroke();
-      } else if (def.kind === 'half_circle') {
-        context.beginPath();
-        context.arc(cx - r * 0.2, cy, r, -Math.PI / 2, Math.PI / 2);
+        const s = radius * 1.72;
+        roundRect(context, -s / 2, -s / 2, s, s, radius * 0.22);
+      } else if (def.kind === 'star') {
+        const spikes = 5;
+        const outerR = radius * 1.08;
+        const innerR = radius * 0.48;
+        for (let i = 0; i < spikes * 2; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const angle = (i * Math.PI) / spikes - Math.PI / 2;
+          const px = Math.cos(angle) * r;
+          const py = Math.sin(angle) * r;
+          if (i === 0) context.moveTo(px, py);
+          else context.lineTo(px, py);
+        }
         context.closePath();
-        context.fill();
-        context.stroke();
-      } else if (def.kind === 'half_square') {
+      }
+      context.fill();
+      context.stroke();
+
+      if (def.half === 'left' || def.half === 'right') {
         context.beginPath();
-        context.rect(cx - r * 0.45, cy - r * 0.88, r * 0.95, r * 1.76);
-        context.fill();
-        context.stroke();
-      } else if (def.kind === 'diamond') {
-        context.beginPath();
-        context.moveTo(cx, cy - r);
-        context.lineTo(cx + r, cy);
-        context.lineTo(cx, cy + r);
-        context.lineTo(cx - r, cy);
-        context.closePath();
-        context.fill();
+        context.moveTo(0, -radius * 1.05);
+        context.lineTo(0, radius * 1.05);
         context.stroke();
       }
 
       context.restore();
     }
 
-    // Dibuja el Hub Central 2x2 (#2b2e33) exactamente como en Shapez
-    function drawShapezHub() {
-      const { hubPos, hubSize, tileSize } = WORLD_CONFIG;
-      const px = hubPos.x * tileSize;
-      const py = hubPos.y * tileSize;
-      const w = hubSize * tileSize;
-      const h = hubSize * tileSize;
-      const lvl = getCurrentLevel();
+    function getBeltConnections(x, y, b) {
+      const inputs = [];
+      const backDir = (b.dir + 2) % 4;
 
-      context = ctx;
-      context.save();
-
-      // Sombra suave bajo el edificio
-      context.fillStyle = 'rgba(43, 46, 51, 0.14)';
-      context.beginPath();
-      context.roundRect(px + 2, py + 5, w - 4, h - 2, 12);
-      context.fill();
-
-      // Carcasa exterior gris industrial (#2b2e33)
-      context.fillStyle = '#2b2e33';
-      context.beginPath();
-      context.roundRect(px + 2, py + 2, w - 4, h - 4, 12);
-      context.fill();
-
-      // Pantalla interior clara estilo display de entrega
-      context.fillStyle = '#3b4048';
-      context.beginPath();
-      context.roundRect(px + 10, py + 22, w - 20, h - 32, 8);
-      context.fill();
-
-      // Etiqueta superior "LVL X"
-      context.fillStyle = '#9ea4ae';
-      context.font = '800 11px Barlow, sans-serif';
-      context.textAlign = 'center';
-      context.fillText(`LVL ${lvl.level}`, px + w / 2, py + 15);
-
-      // Forma objetivo en el centro del Hub
-      drawShapeGeometry(context, lvl.shape, px + w / 2, py + h * 0.51, tileSize * 0.27);
-
-      // Contador numérico blanco debajo de la forma
-      context.fillStyle = '#ffffff';
-      context.font = '700 12px "JetBrains Mono", monospace';
-      context.fillText(`${state.delivered}/${lvl.target}`, px + w / 2, py + h - 14);
-
-      context.restore();
-    }
-
-    // Silueta semitransparente bajo el cursor
-    function drawCursorGhost() {
-      if (!state.hoverTile || state.isPanning) return;
-      const { x, y } = state.hoverTile;
-      if (!inBounds(x, y) || isHubTile(x, y)) return;
-
-      const ts = WORLD_CONFIG.tileSize;
-      const px = x * ts;
-      const py = y * ts;
-
-      if (state.selectedTool === 'delete') {
-        ctx.save();
-        ctx.fillStyle = 'rgba(224, 90, 71, 0.22)';
-        ctx.strokeStyle = '#e05a47';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(px + 2, py + 2, ts - 4, ts - 4);
-        ctx.fillRect(px + 2, py + 2, ts - 4, ts - 4);
-        ctx.restore();
-        return;
-      }
-
-      const def = BUILDINGS[state.selectedTool];
-      if (!def) return;
-
-      const valid = !def.requiresResource || Boolean(state.grid[y][x].resource);
-      drawBuildingSprite(
-        ctx,
-        { type: def.id, dir: state.rotation, inDir: state.rotation, timer: 0 },
-        px,
-        py,
-        ts,
-        valid ? 0.55 : 0.25
-      );
-
-      if (!valid) {
-        ctx.save();
-        ctx.strokeStyle = '#e05a47';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(px + 2, py + 2, ts - 4, ts - 4);
-        ctx.restore();
-      }
-    }
-
-    /**
-     * =========================================================================
-     * EVENTOS DE RATÓN, TÁCTIL Y TECLADO (CON AUTOCURVAS AL ARRASTRAR CINTAS)
-     * =========================================================================
-     */
-    function screenToTile(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      const worldX = clientX - rect.left - state.camera.x;
-      const worldY = clientY - rect.top - state.camera.y;
-      return {
-        x: Math.floor(worldX / WORLD_CONFIG.tileSize),
-        y: Math.floor(worldY / WORLD_CONFIG.tileSize)
-      };
-    }
-
-    canvas.addEventListener('mousemove', e => {
-      if (state.isPanning) {
-        state.camera.x = e.clientX - state.panStart.x;
-        state.camera.y = e.clientY - state.panStart.y;
-        return;
-      }
-
-      const tile = screenToTile(e.clientX, e.clientY);
-      state.hoverTile = tile;
-
-      if (state.isDraggingBuild && inBounds(tile.x, tile.y)) {
-        if (!state.lastDragTile || state.lastDragTile.x !== tile.x || state.lastDragTile.y !== tile.y) {
-          let entryDir = state.rotation;
-
-          // Orientación automática y generación de curvas al arrastrar cintas
-          if (state.lastDragTile && state.selectedTool === 'belt') {
-            const dx = tile.x - state.lastDragTile.x;
-            const dy = tile.y - state.lastDragTile.y;
-            if (Math.abs(dx) + Math.abs(dy) === 1) {
-              if (dx === 1) state.rotation = 0;
-              else if (dy === 1) state.rotation = 1;
-              else if (dx === -1) state.rotation = 2;
-              else if (dy === -1) state.rotation = 3;
-
-              entryDir = state.rotation;
-              document.getElementById('dockDirText').textContent = DIRS[state.rotation].label;
-
-              // Actualizar salida de la cinta anterior para conectar la curva limpia
-              const prevCell = state.grid[state.lastDragTile.y][state.lastDragTile.x];
-              if (prevCell && prevCell.building && prevCell.building.type === 'belt') {
-                prevCell.building.dir = state.rotation;
-              }
-            }
+      if (x >= 0 && y >= 0 && inBounds(x, y)) {
+        for (let side = 0; side < 4; side++) {
+          if (side === b.dir) continue;
+          const nx = x + DIRS[side].dx;
+          const ny = y + DIRS[side].dy;
+          if (!inBounds(nx, ny)) continue;
+          const nb = state.grid[ny][nx].building;
+          if (!nb || nb.type === 'trash') continue;
+          const oppSide = (side + 2) % 4;
+          if (nb.dir === oppSide) {
+            inputs.push(side);
           }
-
-          placeOrDeleteAt(tile.x, tile.y, false, entryDir);
-          state.lastDragTile = tile;
         }
       }
-    });
 
-    canvas.addEventListener('mousedown', e => {
-      e.preventDefault();
-      // Botón central (rueda) para arrastrar la cámara
-      if (e.button === 1) {
-        state.isPanning = true;
-        state.panStart = { x: e.clientX - state.camera.x, y: e.clientY - state.camera.y };
-        canvas.style.cursor = 'grabbing';
-        return;
+      if (inputs.length === 0) {
+        const preferredIn = b.inDir !== undefined && b.inDir !== b.dir ? b.inDir : backDir;
+        inputs.push(preferredIn);
       }
-
-      const tile = screenToTile(e.clientX, e.clientY);
-      if (e.button === 2) {
-        placeOrDeleteAt(tile.x, tile.y, true);
-        return;
-      }
-      if (e.button === 0) {
-        state.isDraggingBuild = true;
-        state.lastDragTile = tile;
-        placeOrDeleteAt(tile.x, tile.y);
-      }
-    });
-
-    window.addEventListener('mouseup', () => {
-      state.isDraggingBuild = false;
-      state.isPanning = false;
-      state.lastDragTile = null;
-      canvas.style.cursor = 'crosshair';
-    });
-
-    canvas.addEventListener('contextmenu', e => e.preventDefault());
-
-    // Soporte táctil
-    canvas.addEventListener('touchstart', e => {
-      e.preventDefault();
-      const t = e.touches[0];
-      const tile = screenToTile(t.clientX, t.clientY);
-      state.hoverTile = tile;
-      state.isDraggingBuild = true;
-      state.lastDragTile = tile;
-      placeOrDeleteAt(tile.x, tile.y);
-    }, { passive: false });
-
-    canvas.addEventListener('touchmove', e => {
-      e.preventDefault();
-      const t = e.touches[0];
-      const tile = screenToTile(t.clientX, t.clientY);
-      state.hoverTile = tile;
-      if (state.isDraggingBuild && (!state.lastDragTile || state.lastDragTile.x !== tile.x || state.lastDragTile.y !== tile.y)) {
-        placeOrDeleteAt(tile.x, tile.y);
-        state.lastDragTile = tile;
-      }
-    }, { passive: false });
-
-    canvas.addEventListener('touchend', () => {
-      state.isDraggingBuild = false;
-      state.lastDragTile = null;
-    });
-
-    // Teclado
-    window.addEventListener('keydown', e => {
-      const k = e.key.toLowerCase();
-      state.keysPressed[k] = true;
-
-      if (k === 'r') rotateTool();
-      else if (k === 'x' || k === 'delete' || k === 'backspace') selectTool('delete');
-      else if (k === 'c') centerCameraOnHub();
-      else if (k === ' ') {
-        e.preventDefault();
-        setSimSpeed(state.simSpeed === 0 ? 1 : 0);
-      } else {
-        const b = Object.values(BUILDINGS).find(item => item.key === k);
-        if (b) selectTool(b.id);
-      }
-    });
-
-    window.addEventListener('keyup', e => {
-      state.keysPressed[e.key.toLowerCase()] = false;
-    });
-
-    function resizeCanvas() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      return inputs;
     }
 
-    /**
-     * =========================================================================
-     * BUCLE PRINCIPAL DE ANIMACIÓN
-     * =========================================================================
-     */
-    let lastTime = 0;
-    function loop(ts) {
-      if (!lastTime) lastTime = ts;
-      const dt = Math.min(0.05, (ts - lastTime) / 1000);
-      lastTime = ts;
+    function drawBeltArm(context, dir, ts, w, half) {
+      context.save();
+      context.rotate((dir * Math.PI) / 2);
+      context.fillStyle = '#dde1e8';
+      context.fillRect(-w / 2, -half - 0.5, w, half + 0.5);
 
-      update(dt);
-      render();
-      requestAnimationFrame(loop);
+      context.strokeStyle = '#aeb5c2';
+      context.lineWidth = Math.max(1.2, ts * 0.035);
+      context.beginPath();
+      context.moveTo(-w / 2, -half - 0.5);
+      context.lineTo(-w / 2, 0);
+      context.moveTo(w / 2, -half - 0.5);
+      context.lineTo(w / 2, 0);
+      context.stroke();
+      context.restore();
+    }
+
+    function drawBeltChevrons(context, fromDir, toDir, ts, w) {
+      const phase = (performance.now() / 320) % 1;
+      const inVec = DIRS[fromDir];
+      const outVec = DIRS[toDir];
+      const isTurn = (fromDir + 2) % 4 !== toDir;
+
+      context.save();
+      context.strokeStyle = '#7e8694';
+      context.lineWidth = Math.max(1.6, ts * 0.052);
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+
+      const steps = 2;
+      for (let i = 0; i < steps; i++) {
+        const t = (i + phase) / steps;
+        let px = 0;
+        let py = 0;
+        let angle = (toDir * Math.PI) / 2;
+
+        if (!isTurn) {
+          px = outVec.dx * ts * (t - 0.5);
+          py = outVec.dy * ts * (t - 0.5);
+        } else if (t < 0.5) {
+          const localT = t * 2;
+          px = inVec.dx * ts * 0.5 * (1 - localT);
+          py = inVec.dy * ts * 0.5 * (1 - localT);
+          angle = (((fromDir + 2) % 4) * Math.PI) / 2;
+        } else {
+          const localT = (t - 0.5) * 2;
+          px = outVec.dx * ts * 0.5 * localT;
+          py = outVec.dy * ts * 0.5 * localT;
+          angle = (toDir * Math.PI) / 2;
+        }
+
+        context.save();
+        context.translate(px, py);
+        context.rotate(angle);
+        context.beginPath();
+        context.moveTo(-w * 0.24, ts * 0.07);
+        context.lineTo(0, -ts * 0.06);
+        context.lineTo(w * 0.24, ts * 0.07);
+        context.stroke();
+        context.restore();
+      }
+      context.restore();
+    }
+
+    function drawBuildingSprite(context, b, px, py, ts, alpha = 1, gx = -1, gy = -1) {
+      context.save();
+      context.globalAlpha = alpha;
+
+      // 1. CINTA TRANSPORTADORA (Con curvas automáticas y fusión en T/cruce)
+      if (b.type === 'belt') {
+        const cx = px + ts / 2;
+        const cy = py + ts / 2;
+        const pad = ts * 0.14;
+        const w = ts - pad * 2;
+        const half = ts / 2;
+        const inputs = getBeltConnections(gx, gy, b);
+
+        context.translate(cx, cy);
+
+        // Brazo de salida y brazos de todas las entradas conectadas
+        drawBeltArm(context, b.dir, ts, w, half);
+        for (const inSide of inputs) {
+          drawBeltArm(context, inSide, ts, w, half);
+        }
+
+        // Núcleo central redondeado que une suavemente curvas y fusiones
+        context.fillStyle = '#dde1e8';
+        roundRect(context, -w / 2, -w / 2, w, w, ts * 0.14);
+        context.fill();
+
+        // Galones animados siguiendo cada entrada hacia la salida
+        for (const inSide of inputs) {
+          drawBeltChevrons(context, inSide, b.dir, ts, w);
+        }
+
+        context.restore();
+        return;
+      }
+
+      // 2. EXTRACTOR
+      if (b.type === 'extractor') {
+        const cx = px + ts / 2;
+        const cy = py + ts / 2;
+        context.translate(cx, cy);
+        context.rotate((b.dir * Math.PI) / 2);
+
+        const pad = ts * 0.1;
+        const s = ts - pad * 2;
+
+        // Sombra suave
+        context.fillStyle = 'rgba(20,24,31,0.12)';
+        roundRect(context, -s / 2, -s / 2 + 2, s, s, ts * 0.18);
+        context.fill();
+
+        // Carcasa exterior
+        context.fillStyle = '#2b2e33';
+        roundRect(context, -s / 2, -s / 2, s, s, ts * 0.18);
+        context.fill();
+
+        // Placa interior clara
+        const inner = s * 0.72;
+        context.fillStyle = '#eef1f6';
+        roundRect(context, -inner / 2, -inner / 2, inner, inner, ts * 0.12);
+        context.fill();
+
+        // Cabezal taladro giratorio
+        const spin = (performance.now() / 450) % (Math.PI * 2);
+        context.save();
+        context.rotate(spin);
+        context.fillStyle = '#4a90e2';
+        context.beginPath();
+        context.arc(0, 0, inner * 0.28, 0, Math.PI * 2);
+        context.fill();
+        context.strokeStyle = '#2b2e33';
+        context.lineWidth = Math.max(1.2, ts * 0.03);
+        context.stroke();
+        context.restore();
+
+        // Flecha de salida frontal
+        drawArrowBadge(context, 0, -s * 0.42, 0, '#10b981', ts * 0.13);
+        context.restore();
+        return;
+      }
+
+      // 3. PAPELERA
+      if (b.type === 'trash') {
+        const pad = ts * 0.12;
+        const s = ts - pad * 2;
+        context.fillStyle = '#2b2e33';
+        roundRect(context, px + pad, py + pad, s, s, ts * 0.18);
+        context.fill();
+
+        const inner = s * 0.72;
+        const offset = (ts - inner) / 2;
+        context.fillStyle = '#fee2e2';
+        roundRect(context, px + offset, py + offset, inner, inner, ts * 0.12);
+        context.fill();
+
+        context.strokeStyle = '#ef4444';
+        context.lineWidth = Math.max(2, ts * 0.06);
+        context.lineCap = 'round';
+        const c = ts * 0.35;
+        context.beginPath();
+        context.moveTo(px + c, py + c);
+        context.lineTo(px + ts - c, py + ts - c);
+        context.moveTo(px + ts - c, py + c);
+        context.lineTo(px + c, py + ts - c);
+        context.stroke();
+        context.restore();
+        return;
+      }
+
+      // 4. MÁQUINAS DOBLES 1x2 EN PARALELO (CORTADORA Y PINTOR)
+      if (b.type === 'cutter' || b.type === 'painter') {
+        const rightDir = (b.dir + 1) % 4;
+        const midX = px + ts * 0.5 + DIRS[rightDir].dx * ts * 0.5;
+        const midY = py + ts * 0.5 + DIRS[rightDir].dy * ts * 0.5;
+
+        context.translate(midX, midY);
+        context.rotate((b.dir * Math.PI) / 2);
+
+        const totalW = ts * 2 - ts * 0.16;
+        const totalH = ts - ts * 0.16;
+
+        // Sombra
+        context.fillStyle = 'rgba(20,24,31,0.14)';
+        roundRect(context, -totalW / 2, -totalH / 2 + 2.5, totalW, totalH, ts * 0.18);
+        context.fill();
+
+        // Chasis 1x2 oscuro
+        context.fillStyle = '#2b2e33';
+        roundRect(context, -totalW / 2, -totalH / 2, totalW, totalH, ts * 0.18);
+        context.fill();
+
+        // Placa interior clara
+        const padIn = ts * 0.12;
+        const inW = totalW - padIn * 2;
+        const inH = totalH - padIn * 2;
+        context.fillStyle = '#eef1f6';
+        roundRect(context, -inW / 2, -inH / 2, inW, inH, ts * 0.12);
+        context.fill();
+
+        // Divisor central
+        context.strokeStyle = '#cbd2df';
+        context.lineWidth = Math.max(1.2, ts * 0.03);
+        context.beginPath();
+        context.moveTo(0, -inH / 2);
+        context.lineTo(0, inH / 2);
+        context.stroke();
+
+        const leftX = -ts * 0.5;
+        const rightX = ts * 0.5;
+
+        if (b.type === 'cutter') {
+          // Entrada trasera izquierda y sierra central
+          drawArrowBadge(context, leftX, totalH * 0.42, 0, '#64748b', ts * 0.11);
+          drawArrowBadge(context, leftX, -totalH * 0.42, 0, '#10b981', ts * 0.12);
+          drawArrowBadge(context, rightX, -totalH * 0.42, 0, '#10b981', ts * 0.12);
+
+          // Iconos de mitades en cada carril
+          drawShapeGraphic(context, 'circle_left', leftX, -ts * 0.02, ts * 0.19);
+          drawShapeGraphic(context, 'circle_right', rightX, -ts * 0.02, ts * 0.19);
+
+          // Sierra naranja central
+          context.fillStyle = '#f97316';
+          roundRect(context, -ts * 0.05, -inH * 0.42, ts * 0.1, inH * 0.84, ts * 0.04);
+          context.fill();
+        } else {
+          // PINTOR 1x2: Entrada pieza izq. + Entrada tinte der. -> Salida pintada izq.
+          drawArrowBadge(context, leftX, totalH * 0.42, 0, '#64748b', ts * 0.11);
+          drawArrowBadge(context, rightX, totalH * 0.42, 0, '#ef4444', ts * 0.11);
+          drawArrowBadge(context, leftX, -totalH * 0.42, 0, '#10b981', ts * 0.12);
+
+          drawShapeGraphic(context, b.holdingShape || 'circle', leftX, -ts * 0.02, ts * 0.19);
+          drawShapeGraphic(context, b.holdingDye || 'dye_red', rightX, -ts * 0.02, ts * 0.19);
+
+          // Tubo de transferencia de tinte hacia el carril izquierdo
+          context.strokeStyle = SHAPES[b.holdingDye || 'dye_red']?.fill || '#ef4444';
+          context.lineWidth = Math.max(2.5, ts * 0.08);
+          context.lineCap = 'round';
+          context.beginPath();
+          context.moveTo(rightX - ts * 0.18, -ts * 0.02);
+          context.lineTo(leftX + ts * 0.18, -ts * 0.02);
+          context.stroke();
+        }
+
+        context.restore();
+      }
+    }
+
+    function renderIconOnCanvas(iconCanvas, toolId) {
+      const dpr = window.devicePixelRatio || 1;
+      const isDouble = BUILDINGS[toolId]?.isDoubleWidth;
+      const cssW = isDouble ? 66 : 42;
+      const cssH = 42;
+
+      iconCanvas.width = cssW * dpr;
+      iconCanvas.height = cssH * dpr;
+      iconCanvas.style.width = `${cssW}px`;
+      iconCanvas.style.height = `${cssH}px`;
+
+      const ictx = iconCanvas.getContext('2d');
+      ictx.scale(dpr, dpr);
+      ictx.clearRect(0, 0, cssW, cssH);
+
+      const ts = 34;
+      const px = (cssW - (isDouble ? ts * 2 : ts)) / 2;
+      const py = (cssH - ts) / 2;
+      const dummy = createBuildingInstance(toolId, 0);
+      drawBuildingSprite(ictx, dummy, px, py, ts, 1);
+    }
+
+    function initDockUI() {
+      const dock = document.getElementById('buildingDock');
+      dock.innerHTML = '';
+
+      Object.values(BUILDINGS).forEach(def => {
+        const btn = document.createElement('button');
+        btn.id = `toolBtn_${def.id}`;
+        btn.className = `shapez-btn px-3 py-2 rounded-xl border border-slate-200 bg-white flex flex-col items-center gap-1.5 min-w-[78px] ${state.selectedTool === def.id ? 'active' : ''}`;
+        btn.title = def.desc;
+
+        const iconCanvas = document.createElement('canvas');
+        renderIconOnCanvas(iconCanvas, def.id);
+
+        const labelRow = document.createElement('div');
+        labelRow.className = 'flex items-center gap-1.5 text-xs font-bold text-[#2b2e33]';
+        labelRow.innerHTML = `<span>${def.name}</span><kbd class="px-1.5 py-0.2 text-[10px] bg-slate-100 border border-slate-300 rounded text-slate-500">${def.key}</kbd>`;
+
+        btn.appendChild(iconCanvas);
+        btn.appendChild(labelRow);
+        btn.addEventListener('click', () => selectTool(def.id));
+        dock.appendChild(btn);
+      });
+    }
+
+    // =========================================================================
+    // 8. RENDERIZADO DEL MUNDO, HUB, MINIMAPA Y HUD
+    // =========================================================================
+    function drawHub(ts) {
+      const hx = WORLD_CONFIG.hubX * ts;
+      const hy = WORLD_CONFIG.hubY * ts;
+      const size = ts * 2;
+      const pad = ts * 0.08;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(20, 24, 31, 0.16)';
+      roundRect(ctx, hx + pad, hy + pad + 3, size - pad * 2, size - pad * 2, ts * 0.24);
+      ctx.fill();
+
+      ctx.fillStyle = '#2b2e33';
+      ctx.strokeStyle = '#1b1d21';
+      ctx.lineWidth = Math.max(2, ts * 0.05);
+      roundRect(ctx, hx + pad, hy + pad, size - pad * 2, size - pad * 2, ts * 0.24);
+      ctx.fill();
+      ctx.stroke();
+
+      const innerPad = ts * 0.22;
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, hx + innerPad, hy + innerPad, size - innerPad * 2, size - innerPad * 2, ts * 0.16);
+      ctx.fill();
+
+      const current = getCurrentLevelTarget();
+      const cx = hx + size / 2;
+      const cy = hy + size / 2;
+
+      if (ts >= 22) {
+        ctx.fillStyle = '#2b2e33';
+        ctx.font = `800 ${Math.max(10, Math.round(ts * 0.23))}px Barlow, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('shape.', cx, hy + innerPad + ts * 0.2);
+
+        drawShapeGraphic(ctx, current.target, cx, cy + ts * 0.04, ts * 0.34);
+
+        ctx.fillStyle = '#4a90e2';
+        ctx.font = `800 ${Math.max(10, Math.round(ts * 0.24))}px Barlow, sans-serif`;
+        ctx.fillText(`${state.delivered}/${current.count}`, cx, hy + size - innerPad - ts * 0.18);
+      }
+
+      ctx.restore();
+    }
+
+    function renderWorld() {
+      const dpr = window.devicePixelRatio || 1;
+      const width = canvas.width / dpr;
+      const height = canvas.height / dpr;
+      const ts = WORLD_CONFIG.baseTileSize * state.camera.zoom;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.fillStyle = '#f4f5f7';
+      ctx.fillRect(0, 0, width, height);
+
+      const camLeft = state.camera.x * state.camera.zoom - width / 2;
+      const camTop = state.camera.y * state.camera.zoom - height / 2;
+
+      ctx.translate(-camLeft, -camTop);
+
+      const startX = Math.max(0, Math.floor(camLeft / ts) - 1);
+      const endX = Math.min(WORLD_CONFIG.gridSize - 1, Math.ceil((camLeft + width) / ts) + 1);
+      const startY = Math.max(0, Math.floor(camTop / ts) - 1);
+      const endY = Math.min(WORLD_CONFIG.gridSize - 1, Math.ceil((camTop + height) / ts) + 1);
+
+      // Líneas de cuadrícula (Frustum Culling)
+      if (ts >= 12) {
+        ctx.strokeStyle = '#e3e6ea';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = startX; x <= endX + 1; x++) {
+          ctx.moveTo(x * ts, startY * ts);
+          ctx.lineTo(x * ts, (endY + 1) * ts);
+        }
+        for (let y = startY; y <= endY + 1; y++) {
+          ctx.moveTo(startX * ts, y * ts);
+          ctx.lineTo((endX + 1) * ts, y * ts);
+        }
+        ctx.stroke();
+      }
+
+      // Líneas de chunk cada 8 casillas
+      ctx.strokeStyle = '#d3d8e0';
+      ctx.lineWidth = ts >= 12 ? 1.5 : 1;
+      ctx.beginPath();
+      const chunkStartX = Math.floor(startX / WORLD_CONFIG.chunkSize) * WORLD_CONFIG.chunkSize;
+      const chunkStartY = Math.floor(startY / WORLD_CONFIG.chunkSize) * WORLD_CONFIG.chunkSize;
+      for (let x = chunkStartX; x <= endX + 1; x += WORLD_CONFIG.chunkSize) {
+        ctx.moveTo(x * ts, startY * ts);
+        ctx.lineTo(x * ts, (endY + 1) * ts);
+      }
+      for (let y = chunkStartY; y <= endY + 1; y += WORLD_CONFIG.chunkSize) {
+        ctx.moveTo(startX * ts, y * ts);
+        ctx.lineTo((endX + 1) * ts, y * ts);
+      }
+      ctx.stroke();
+
+      // Yacimientos de recursos
+      for (let y = startY; y <= endY; y++) {
+        for (let x = startX; x <= endX; x++) {
+          const res = state.grid[y][x].resource;
+          if (!res) continue;
+          const shapeDef = SHAPES[res];
+          ctx.fillStyle = shapeDef ? `${shapeDef.fill}28` : '#dfe3ea';
+          ctx.fillRect(x * ts + 1, y * ts + 1, ts - 2, ts - 2);
+          if (ts >= 14) {
+            drawShapeGraphic(ctx, res, (x + 0.5) * ts, (y + 0.5) * ts, ts * 0.3);
+          }
+        }
+      }
+
+      // Cintas primero, luego máquinas encima
+      for (let y = startY; y <= endY; y++) {
+        for (let x = startX; x <= endX; x++) {
+          const b = state.grid[y][x].building;
+          if (b && b.type === 'belt') {
+            drawBuildingSprite(ctx, b, x * ts, y * ts, ts, 1, x, y);
+          }
+        }
+      }
+
+      // Piezas transportadas sobre cintas
+      for (let i = 0; i < state.items.length; i++) {
+        const it = state.items[i];
+        if (it.x < startX - 1 || it.x > endX + 1 || it.y < startY - 1 || it.y > endY + 1) continue;
+        const fromVec = DIRS[it.fromDir] || { dx: 0, dy: 0 };
+        const toVec = DIRS[it.toDir] || { dx: 0, dy: 0 };
+        const p = it.progress;
+
+        let offsetX = 0;
+        let offsetY = 0;
+        if (p < 0.5) {
+          const t = p * 2;
+          offsetX = -fromVec.dx * 0.5 * (1 - t);
+          offsetY = -fromVec.dy * 0.5 * (1 - t);
+        } else {
+          const t = (p - 0.5) * 2;
+          offsetX = toVec.dx * 0.5 * t;
+          offsetY = toVec.dy * 0.5 * t;
+        }
+
+        const ix = (it.x + 0.5 + offsetX) * ts;
+        const iy = (it.y + 0.5 + offsetY) * ts;
+        drawShapeGraphic(ctx, it.shape, ix, iy, ts * 0.25);
+      }
+
+      // Máquinas (Extractor, Cortadora, Pintor, Papelera)
+      for (let y = startY; y <= endY; y++) {
+        for (let x = startX; x <= endX; x++) {
+          const b = state.grid[y][x].building;
+          if (b && b.type !== 'belt' && !b.isSecondary) {
+            drawBuildingSprite(ctx, b, x * ts, y * ts, ts, 1);
+          }
+        }
+      }
+
+      // Hub Central 2x2
+      drawHub(ts);
+
+      // Vista previa (fantasma) de colocación bajo el cursor
+      const tx = state.mouse.tileX;
+      const ty = state.mouse.tileY;
+      if (inBounds(tx, ty) && !isHubTile(tx, ty) && !state.mouse.isPanning) {
+        const ghost = createBuildingInstance(state.selectedTool, state.rotation);
+        drawBuildingSprite(ctx, ghost, tx * ts, ty * ts, ts, 0.58, tx, ty);
+      }
+
+      ctx.restore();
+    }
+
+    function updateMinimap() {
+      const N = WORLD_CONFIG.gridSize;
+      if (state.minimapDirty) {
+        minimapBufCtx.fillStyle = '#f4f5f7';
+        minimapBufCtx.fillRect(0, 0, N, N);
+
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            const cell = state.grid[y][x];
+            if (cell.resource && SHAPES[cell.resource]) {
+              minimapBufCtx.fillStyle = SHAPES[cell.resource].fill;
+              minimapBufCtx.fillRect(x, y, 1, 1);
+            }
+            if (cell.building) {
+              minimapBufCtx.fillStyle = cell.building.type === 'belt' ? '#64748b' : '#1e293b';
+              minimapBufCtx.fillRect(x, y, 1, 1);
+            }
+          }
+        }
+        minimapBufCtx.fillStyle = '#2563eb';
+        minimapBufCtx.fillRect(WORLD_CONFIG.hubX - 1, WORLD_CONFIG.hubY - 1, 4, 4);
+        state.minimapDirty = false;
+      }
+
+      const mw = minimapCanvas.width;
+      const mh = minimapCanvas.height;
+      minimapCtx.clearRect(0, 0, mw, mh);
+      minimapCtx.imageSmoothingEnabled = false;
+      minimapCtx.drawImage(minimapBuffer, 0, 0, mw, mh);
+
+      const dpr = window.devicePixelRatio || 1;
+      const viewW = (canvas.width / dpr) / (WORLD_CONFIG.baseTileSize * state.camera.zoom);
+      const viewH = (canvas.height / dpr) / (WORLD_CONFIG.baseTileSize * state.camera.zoom);
+      const centerTileX = state.camera.x / WORLD_CONFIG.baseTileSize;
+      const centerTileY = state.camera.y / WORLD_CONFIG.baseTileSize;
+
+      const scaleX = mw / N;
+      const scaleY = mh / N;
+      minimapCtx.strokeStyle = '#2563eb';
+      minimapCtx.lineWidth = 1.5;
+      minimapCtx.strokeRect(
+        (centerTileX - viewW / 2) * scaleX,
+        (centerTileY - viewH / 2) * scaleY,
+        viewW * scaleX,
+        viewH * scaleY
+      );
+    }
+
+    let lastRenderedTarget = null;
+    function updateHUD() {
+      const current = getCurrentLevelTarget();
+      document.getElementById('hudLevel').textContent = state.levelIndex + 1;
+      document.getElementById('hudTargetName').textContent = current.label;
+      document.getElementById('hudDelivered').textContent = state.delivered;
+      document.getElementById('hudRequired').textContent = current.count;
+
+      const pct = Math.min(100, (state.delivered / current.count) * 100);
+      document.getElementById('hudProgressBar').style.width = `${pct}%`;
+
+      const now = performance.now();
+      state.deliveryTimestamps = state.deliveryTimestamps.filter(t => now - t <= 20000);
+      const rate = (state.deliveryTimestamps.length * 3).toFixed(1);
+      document.getElementById('hudRate').textContent = `${rate}/m`;
+
+      const cx = Math.round(state.camera.x / WORLD_CONFIG.baseTileSize);
+      const cy = Math.round(state.camera.y / WORLD_CONFIG.baseTileSize);
+      document.getElementById('hudCoords').textContent = `X: ${cx}, Y: ${cy}`;
+      document.getElementById('hudZoom').textContent = `${Math.round(state.camera.zoom * 100)}%`;
+
+      if (lastRenderedTarget !== current.target) {
+        lastRenderedTarget = current.target;
+        const preview = document.getElementById('targetPreviewCanvas');
+        const pCtx = preview.getContext('2d');
+        pCtx.clearRect(0, 0, preview.width, preview.height);
+        drawShapeGraphic(pCtx, current.target, 18, 18, 12);
+      }
+    }
+
+    // =========================================================================
+    // 9. CONTROLES DE INTERFAZ, RATÓN Y TECLADO
+    // =========================================================================
+    let toastTimeout = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+      box.style.opacity = '1';
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.style.opacity = '0';
+      }, 2200);
+    }
+
+    function selectTool(toolId) {
+      if (!BUILDINGS[toolId]) return;
+      state.selectedTool = toolId;
+      document.querySelectorAll('#buildingDock button').forEach(btn => {
+        btn.classList.toggle('active', btn.id === `toolBtn_${toolId}`);
+      });
+      document.getElementById('toolHintBar').innerHTML =
+        `<strong>${BUILDINGS[toolId].name}:</strong> ${BUILDINGS[toolId].desc} • <strong class="text-slate-800">R</strong> Rotar`;
+    }
+
+    function centerOnHub() {
+      state.camera.x = (WORLD_CONFIG.hubX + 1) * WORLD_CONFIG.baseTileSize;
+      state.camera.y = (WORLD_CONFIG.hubY + 1) * WORLD_CONFIG.baseTileSize;
+    }
+
+    function updateMouseTile(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      state.mouse.screenX = clientX - rect.left;
+      state.mouse.screenY = clientY - rect.top;
+
+      const worldX = state.camera.x + (state.mouse.screenX - rect.width / 2) / state.camera.zoom;
+      const worldY = state.camera.y + (state.mouse.screenY - rect.height / 2) / state.camera.zoom;
+      state.mouse.tileX = Math.floor(worldX / WORLD_CONFIG.baseTileSize);
+      state.mouse.tileY = Math.floor(worldY / WORLD_CONFIG.baseTileSize);
+    }
+
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = window.innerWidth * dpr;
+      canvas.height = window.innerHeight * dpr;
+    }
+
+    function setupEvents() {
+      window.addEventListener('resize', resizeCanvas);
+
+      canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+      canvas.addEventListener('mousedown', e => {
+        updateMouseTile(e.clientX, e.clientY);
+        if (e.button === 1 || (e.button === 0 && state.keys[' '])) {
+          state.mouse.isPanning = true;
+          state.mouse.panStartX = e.clientX;
+          state.mouse.panStartY = e.clientY;
+          return;
+        }
+        if (e.button === 0) {
+          state.mouse.isLeftDown = true;
+          state.mouse.lastDragTile = { x: state.mouse.tileX, y: state.mouse.tileY };
+          placeBuildingAt(state.mouse.tileX, state.mouse.tileY, null);
+        } else if (e.button === 2) {
+          if (removeBuildingAt(state.mouse.tileX, state.mouse.tileY)) {
+            saveGame();
+          }
+        }
+      });
+
+      window.addEventListener('mousemove', e => {
+        if (state.mouse.isPanning) {
+          const dx = e.clientX - state.mouse.panStartX;
+          const dy = e.clientY - state.mouse.panStartY;
+          state.camera.x -= dx / state.camera.zoom;
+          state.camera.y -= dy / state.camera.zoom;
+          state.mouse.panStartX = e.clientX;
+          state.mouse.panStartY = e.clientY;
+          return;
+        }
+
+        const prevX = state.mouse.tileX;
+        const prevY = state.mouse.tileY;
+        updateMouseTile(e.clientX, e.clientY);
+
+        if (state.mouse.isLeftDown && (state.mouse.tileX !== prevX || state.mouse.tileY !== prevY)) {
+          placeBuildingAt(state.mouse.tileX, state.mouse.tileY, state.mouse.lastDragTile);
+          state.mouse.lastDragTile = { x: state.mouse.tileX, y: state.mouse.tileY };
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        state.mouse.isLeftDown = false;
+        state.mouse.isPanning = false;
+        state.mouse.lastDragTile = null;
+      });
+
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.12 : 0.89;
+        state.camera.zoom = Math.max(0.24, Math.min(2.2, state.camera.zoom * factor));
+      }, { passive: false });
+
+      window.addEventListener('keydown', e => {
+        const key = e.key.toLowerCase();
+        state.keys[key] = true;
+
+        if (key === 'r') {
+          state.rotation = (state.rotation + 1) % 4;
+        } else if (key === 'h') {
+          centerOnHub();
+        } else if (key === '1') selectTool('belt');
+        else if (key === '2') selectTool('extractor');
+        else if (key === '3') selectTool('cutter');
+        else if (key === '4') selectTool('painter');
+        else if (key === '5') selectTool('trash');
+      });
+
+      window.addEventListener('keyup', e => {
+        state.keys[e.key.toLowerCase()] = false;
+      });
+
+      // Minimapa interactivo
+      function jumpFromMinimap(e) {
+        const rect = minimapCanvas.getBoundingClientRect();
+        const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        state.camera.x = nx * WORLD_CONFIG.gridSize * WORLD_CONFIG.baseTileSize;
+        state.camera.y = ny * WORLD_CONFIG.gridSize * WORLD_CONFIG.baseTileSize;
+      }
+
+      let minimapDragging = false;
+      minimapCanvas.addEventListener('mousedown', e => {
+        minimapDragging = true;
+        jumpFromMinimap(e);
+      });
+      window.addEventListener('mousemove', e => {
+        if (minimapDragging) jumpFromMinimap(e);
+      });
+      window.addEventListener('mouseup', () => {
+        minimapDragging = false;
+      });
+
+      // Botones del HUD
+      document.getElementById('btnCenterHub').addEventListener('click', centerOnHub);
+      document.getElementById('btnHelp').addEventListener('click', () => {
+        const modal = document.getElementById('helpModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      });
+      document.getElementById('btnCloseHelp').addEventListener('click', () => {
+        const modal = document.getElementById('helpModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+      document.getElementById('btnResetWorld').addEventListener('click', () => {
+        localStorage.removeItem(SAVE_KEY);
+        state.levelIndex = 0;
+        state.delivered = 0;
+        state.items = [];
+        state.deliveryTimestamps = [];
+        state.speedMultiplier = 1.0;
+        generateWorld();
+        centerOnHub();
+        showToast('Mapa reiniciado');
+      });
+    }
+
+    function updateCameraMovement(dt) {
+      const speed = (650 / state.camera.zoom) * dt;
+      if (state.keys['w'] || state.keys['arrowup']) state.camera.y -= speed;
+      if (state.keys['s'] || state.keys['arrowdown']) state.camera.y += speed;
+      if (state.keys['a'] || state.keys['arrowleft']) state.camera.x -= speed;
+      if (state.keys['d'] || state.keys['arrowright']) state.camera.x += speed;
+
+      const maxPos = WORLD_CONFIG.gridSize * WORLD_CONFIG.baseTileSize;
+      state.camera.x = Math.max(0, Math.min(maxPos, state.camera.x));
+      state.camera.y = Math.max(0, Math.min(maxPos, state.camera.y));
+    }
+
+    // =========================================================================
+    // 10. BUCLE PRINCIPAL DE JUEGO
+    // =========================================================================
+    let lastTime = 0;
+    function gameLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+      lastTime = timestamp;
+
+      updateCameraMovement(dt);
+      updateSimulation(dt);
+      renderWorld();
+      updateMinimap();
+      updateHUD();
+
+      requestAnimationFrame(gameLoop);
     }
 
     window.onload = function () {
       resizeCanvas();
-      initWorld();
+      generateWorld();
       loadGame();
-      centerCameraOnHub();
       initDockUI();
-      updateHUD();
-      setInterval(updateHUD, 1000); // Actualiza contador items/min periódicamente
-      window.addEventListener('resize', resizeCanvas);
-      requestAnimationFrame(loop);
+      setupEvents();
+      centerOnHub();
+      requestAnimationFrame(gameLoop);
     };
   </script>
 </body>
