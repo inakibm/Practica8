@@ -22,129 +22,185 @@
       font-family: 'Barlow', -apple-system, BlinkMacSystemFont, sans-serif;
       color: #2b2e33;
     }
-    canvas {
+    #gameCanvas {
       display: block;
       width: 100%;
       height: 100%;
+      cursor: crosshair;
     }
     .shapez-panel {
       background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(8px);
-      border: 1px solid #d8dce3;
-      box-shadow: 0 4px 14px rgba(20, 24, 31, 0.08);
+      border: 1.5px solid #d5d9e0;
+      box-shadow: 0 4px 16px rgba(34, 36, 40, 0.08);
     }
-    .shapez-btn {
-      transition: transform 0.08s ease, background-color 0.12s ease, border-color 0.12s ease;
+    .tool-card {
+      transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.12s ease, background-color 0.12s ease;
     }
-    .shapez-btn:hover {
-      background-color: #f0f2f5;
+    .tool-card:hover {
+      transform: translateY(-3px);
+      background-color: #ffffff;
+      border-color: #9aa2b1;
     }
-    .shapez-btn:active {
-      transform: scale(0.96);
-    }
-    .shapez-btn.active {
-      background-color: #e8f1ff;
+    .tool-card.active {
       border-color: #4a90e2;
-      box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.25);
+      background-color: #eef6ff;
+      transform: translateY(-4px);
+      box-shadow: 0 6px 14px rgba(74, 144, 226, 0.22);
+    }
+    .speed-btn.active {
+      background-color: #2b2e33;
+      color: #ffffff;
+    }
+    kbd {
+      font-family: 'Barlow', sans-serif;
+      font-weight: 700;
     }
   </style>
 </head>
 <body>
-  <!-- Lienzo principal de pantalla completa -->
+
+  <!-- Lienzo principal de la fábrica -->
   <canvas id="gameCanvas"></canvas>
 
-  <!-- HUD Superior Izquierdo: Nivel y rendimiento -->
-  <div class="fixed top-4 left-4 z-20 flex items-center gap-3 pointer-events-none">
-    <div class="shapez-panel rounded-xl px-4 py-2.5 flex items-center gap-3.5 pointer-events-auto">
-      <div class="flex flex-col">
-        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Nivel</span>
-        <span id="hudLevel" class="text-xl font-extrabold leading-tight text-[#2b2e33]">1</span>
+  <!-- HUD Superior Izquierdo: Objetivo del Hub + Tutorial contextual -->
+  <div class="fixed top-4 left-4 z-20 flex flex-col gap-2.5 max-w-[330px] pointer-events-none">
+    <div class="shapez-panel rounded-xl p-3.5 pointer-events-auto">
+      <div class="flex items-center justify-between mb-2">
+        <span id="hudLevelBadge" class="px-2.5 py-0.5 rounded-md text-xs font-extrabold tracking-wider uppercase bg-[#2b2e33] text-white">
+          NIVEL 1
+        </span>
+        <span id="hudThroughput" class="text-xs font-bold text-slate-500">
+          0.0 / min
+        </span>
       </div>
-      <div class="h-8 w-[1px] bg-slate-200"></div>
-      <div class="w-10 h-10 rounded-lg bg-[#f4f5f7] border border-slate-200 flex items-center justify-center">
-        <canvas id="targetPreviewCanvas" width="36" height="36"></canvas>
-      </div>
-      <div class="flex flex-col min-w-[115px]">
-        <div class="flex items-baseline justify-between gap-2">
-          <span id="hudTargetName" class="text-xs font-bold text-slate-600">Círculo base</span>
-          <span id="hudRate" class="text-[11px] font-semibold text-blue-600">0.0/m</span>
+
+      <div class="flex items-center gap-3.5">
+        <div class="w-14 h-14 rounded-xl bg-[#f4f5f7] border border-[#dce0e7] flex items-center justify-center shrink-0">
+          <canvas id="targetShapeCanvas" width="96" height="96" class="w-11 h-11"></canvas>
         </div>
-        <div class="text-sm font-extrabold text-[#2b2e33] mt-0.5">
-          <span id="hudDelivered">0</span> <span class="text-slate-400 font-semibold">/ <span id="hudRequired">15</span></span>
-        </div>
-        <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
-          <div id="hudProgressBar" class="h-full bg-[#4a90e2] rounded-full transition-all duration-200" style="width: 0%"></div>
+        <div class="flex-1 min-w-0">
+          <div id="hudTargetName" class="text-sm font-extrabold text-[#2b2e33] truncate">
+            Círculo Puro
+          </div>
+          <div class="flex items-baseline gap-1 mt-0.5">
+            <span id="hudDelivered" class="text-xl font-extrabold text-[#4a90e2]">0</span>
+            <span class="text-xs font-bold text-slate-400">/</span>
+            <span id="hudRequired" class="text-sm font-bold text-slate-600">20</span>
+          </div>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden mt-1.5">
+            <div id="hudProgressBar" class="h-full bg-[#4a90e2] transition-all duration-200" style="width: 0%"></div>
+          </div>
         </div>
       </div>
     </div>
 
-    <!-- Botones rápidos de cámara y ayuda -->
-    <div class="shapez-panel rounded-xl p-1.5 flex items-center gap-1 pointer-events-auto">
-      <button id="btnCenterHub" title="Centrar en el Hub (H)" class="shapez-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 flex items-center gap-1.5 border border-transparent">
-        <span>Hub</span>
-        <kbd class="px-1.5 py-0.5 text-[10px] bg-slate-100 border border-slate-300 rounded text-slate-500">H</kbd>
+    <!-- Tarjeta de Tutorial Contextual por conceptos nuevos -->
+    <div id="tutorialCard" class="shapez-panel rounded-xl p-3.5 border-l-4 border-l-[#4a90e2] pointer-events-auto hidden">
+      <div class="flex items-start justify-between gap-2">
+        <span id="tutorialTag" class="text-[11px] font-extrabold uppercase tracking-wider text-[#4a90e2]">
+          NUEVO CONCEPTO
+        </span>
+        <button id="btnCloseTutorial" class="text-xs font-bold text-slate-400 hover:text-slate-700 px-1">✕</button>
+      </div>
+      <div id="tutorialTitle" class="text-sm font-extrabold text-[#2b2e33] mt-0.5"></div>
+      <p id="tutorialBody" class="text-xs text-slate-600 leading-relaxed mt-1"></p>
+      <div class="mt-2.5 flex justify-end">
+        <button id="btnAckTutorial" class="px-3 py-1 rounded-lg bg-[#4a90e2] hover:bg-[#3b7dc9] text-white text-xs font-bold transition">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD Superior Derecho: Marca shape., Velocidad x1/x2/x3, Hub, Ayuda y Minimapa -->
+  <div class="fixed top-4 right-4 z-20 flex flex-col items-end gap-2.5 pointer-events-none">
+    <div class="shapez-panel rounded-xl px-3 py-2 flex items-center gap-2 pointer-events-auto">
+      <span class="text-base font-extrabold tracking-tight text-[#2b2e33] pr-1">shape.</span>
+
+      <!-- Selector de velocidad x1 x2 x3 -->
+      <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200" title="Velocidad de simulación">
+        <button data-speed="1" class="speed-btn active px-2 py-1 rounded-md text-xs font-extrabold transition">x1</button>
+        <button data-speed="2" class="speed-btn px-2 py-1 rounded-md text-xs font-extrabold text-slate-600 hover:text-slate-900 transition">x2</button>
+        <button data-speed="3" class="speed-btn px-2 py-1 rounded-md text-xs font-extrabold text-slate-600 hover:text-slate-900 transition">x3</button>
+      </div>
+
+      <button id="btnCenterHub" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-[#2b2e33] transition" title="Centrar en el Hub (H)">
+        Hub
       </button>
-      <button id="btnHelp" title="Guía rápida" class="shapez-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 border border-transparent">
+      <button id="btnHelp" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-[#2b2e33] transition" title="Guía rápida">
         ?
       </button>
-      <button id="btnResetWorld" title="Reiniciar mapa" class="shapez-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-rose-600 border border-transparent">
+      <button id="btnResetSave" class="px-2 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-600 transition" title="Reiniciar fábrica">
         Reiniciar
       </button>
     </div>
-  </div>
 
-  <!-- HUD Superior Derecho: Minimapa táctico -->
-  <div class="fixed top-4 right-4 z-20 shapez-panel rounded-xl p-2 flex flex-col gap-1.5">
-    <div class="flex items-center justify-between px-1">
-      <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Mapa 240×240</span>
-      <span id="hudCoords" class="text-[11px] font-bold text-slate-600">X: 120, Y: 120</span>
-    </div>
-    <canvas id="minimapCanvas" width="176" height="176" class="rounded-lg border border-slate-300 cursor-crosshair bg-[#f4f5f7]"></canvas>
-    <div class="flex items-center justify-between px-1 text-[10px] font-semibold text-slate-400">
-      <span>Zoom: <strong id="hudZoom" class="text-slate-600">100%</strong></span>
-      <span>Rueda / Clic mapa</span>
+    <!-- Minimapa Táctico -->
+    <div class="shapez-panel rounded-xl p-2 pointer-events-auto">
+      <canvas id="minimapCanvas" width="164" height="164" class="rounded-lg cursor-pointer block border border-slate-200"></canvas>
+      <div class="flex items-center justify-between text-[11px] font-bold text-slate-500 mt-1.5 px-0.5">
+        <span id="hudCoords">119, 119</span>
+        <span id="hudZoom">100%</span>
+      </div>
     </div>
   </div>
 
-  <!-- Dock Inferior Flotante: Herramientas y Máquinas -->
+  <!-- Notificación flotante (Toast) -->
+  <div id="toastBanner" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full bg-[#2b2e33] text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+  </div>
+
+  <!-- Dock Inferior de Máquinas -->
   <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2 max-w-[96vw]">
-    <div id="toolHintBar" class="shapez-panel rounded-full px-3.5 py-1 text-xs font-semibold text-slate-600">
-      Selecciona una máquina o arrastra cintas • <strong class="text-slate-800">R</strong> Rotar • <strong class="text-slate-800">Clic derecho</strong> Borrar
+    <div id="toolbarDock" class="shapez-panel rounded-2xl p-2 flex items-center gap-2 overflow-x-auto max-w-full">
+      <!-- Se genera dinámicamente desde BUILDINGS -->
     </div>
-    <div id="buildingDock" class="shapez-panel rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto max-w-full">
-      <!-- Botones generados dinámicamente desde BUILDINGS -->
+    <div class="px-3 py-1 rounded-full bg-white/85 border border-slate-200/90 text-[11px] font-semibold text-slate-600 shadow-sm text-center">
+      <kbd class="text-[#2b2e33]">1-6</kbd> Máquina ·
+      <kbd class="text-[#2b2e33]">R</kbd> Rotar ·
+      <kbd class="text-[#2b2e33]">Clic izq.</kbd> Construir ·
+      <kbd class="text-[#2b2e33]">Clic der. + arrastrar</kbd> Borrar área ·
+      <kbd class="text-[#2b2e33]">Rueda</kbd> Zoom
     </div>
-  </div>
-
-  <!-- Notificación Toast -->
-  <div id="toastBox" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 pointer-events-none opacity-0 transition-opacity duration-200">
-    <div id="toastText" class="bg-[#2b2e33] text-white text-xs font-bold px-4 py-2 rounded-full shadow-lg"></div>
   </div>
 
   <!-- Modal de Ayuda -->
-  <div id="helpModal" class="fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-xs hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6">
+  <div id="helpModal" class="fixed inset-0 z-40 bg-slate-900/35 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
       <div class="flex items-center justify-between mb-3">
         <h2 class="text-lg font-extrabold text-[#2b2e33]">Cómo jugar a shape.</h2>
         <button id="btnCloseHelp" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
       </div>
       <div class="space-y-2.5 text-sm text-slate-600">
-        <p><strong class="text-[#2b2e33]">1. Extrae y transporta:</strong> Coloca un <b>Extractor (2)</b> sobre un yacimiento y arrastra la <b>Cinta (1)</b> hacia el <b>Hub central</b>.</p>
-        <p><strong class="text-[#2b2e33]">2. Cortadora 1×2 (3):</strong> Ocupa 2 casillas de ancho. Entra una pieza completa por detrás y <b>ambas mitades salen hacia adelante en paralelo</b>: mitad izquierda por el carril izquierdo y mitad derecha por el carril derecho.</p>
-        <p><strong class="text-[#2b2e33]">3. Pintor 1×2 (4):</strong> Ocupa 2 casillas de ancho con entradas paralelas por detrás: entra la <b>pieza por el carril izquierdo</b> y el <b>tinte por el carril derecho</b>, y sale la pieza pintada por el frente.</p>
+        <p><strong class="text-[#2b2e33]">1. Extrae y transporta:</strong> Coloca un <b>Extractor (2)</b> sobre un yacimiento y arrastra la <b>Cinta (1)</b> hacia el <b>Hub central</b>. Las cintas giran y se fusionan automáticamente.</p>
+        <p><strong class="text-[#2b2e33]">2. Cortadora 1×2 (3):</strong> Ocupa 2 casillas de ancho. Entra una pieza completa por detrás y <b>ambas mitades salen hacia adelante en paralelo</b> (mitad izquierda a la izquierda y mitad derecha a la derecha).</p>
+        <p><strong class="text-[#2b2e33]">3. Pintor 1×2 (4):</strong> Ocupa 2 casillas de ancho con entradas paralelas: entra la <b>pieza por el carril izquierdo</b> y el <b>tinte por el carril derecho</b>, y sale la pieza pintada por el frente.</p>
+        <p><strong class="text-[#2b2e33]">4. Túnel subterráneo (6):</strong> Coloca dos túneles alineados en la misma dirección (hasta 5 casillas de distancia) para cruzar cintas por debajo sin mezclar piezas.</p>
       </div>
       <div class="grid grid-cols-2 gap-2 mt-4 pt-4 border-t border-slate-200 text-xs text-slate-600">
-        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">1 - 5</kbd> Elegir máquina</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">1 - 6</kbd> Elegir máquina</div>
         <div><kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">R</kbd> Rotar dirección</div>
-        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">WASD</kbd> Mover cámara</div>
+        <div><kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">Clic der. + arrastrar</kbd> Borrado masivo</div>
         <div><kbd class="px-1.5 py-0.5 bg-slate-100 border rounded">H</kbd> Volver al Hub</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de Confirmación de Reinicio -->
+  <div id="resetModal" class="fixed inset-0 z-40 bg-slate-900/35 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200">
+      <h3 class="text-base font-extrabold text-[#2b2e33]">¿Reiniciar toda la fábrica?</h3>
+      <p class="text-xs text-slate-600 mt-1.5">Se borrarán todas las máquinas construidas y volverás al Nivel 1.</p>
+      <div class="flex justify-end gap-2 mt-4">
+        <button id="btnCancelReset" class="px-3.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Cancelar</button>
+        <button id="btnConfirmReset" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white">Sí, reiniciar</button>
       </div>
     </div>
   </div>
 
   <script>
     // =========================================================================
-    // 1. BLOQUES DE DATOS MODULARES (Fáciles de ampliar en futuras versiones)
+    // 1. CONFIGURACIÓN GENERAL Y CONSTANTES DEL MUNDO
     // =========================================================================
     const WORLD_CONFIG = {
       gridSize: 240,
@@ -155,125 +211,175 @@
       beltSpeed: 2.35,       // casillas por segundo
       extractorTime: 1.05,   // segundos por extracción
       cutterTime: 0.95,      // segundos por corte
-      painterTime: 1.15      // segundos por pintado
+      painterTime: 1.15,     // segundos por pintado
+      tunnelMaxDist: 5       // alcance máximo del túnel subterráneo
     };
 
     const DIRS = [
-      { dx: 0, dy: -1, name: 'Arriba' },    // 0: N
-      { dx: 1, dy: 0,  name: 'Derecha' },   // 1: E
-      { dx: 0, dy: 1,  name: 'Abajo' },     // 2: S
-      { dx: -1, dy: 0, name: 'Izquierda' }  // 3: W
+      { dx: 0, dy: -1, name: 'Arriba' },    // 0
+      { dx: 1, dy: 0, name: 'Derecha' },    // 1
+      { dx: 0, dy: 1, name: 'Abajo' },      // 2
+      { dx: -1, dy: 0, name: 'Izquierda' }  // 3
     ];
 
-    // Definición de piezas y tintes
+    const SAVE_KEY = 'shape_factory_save_v1';
+
+    // =========================================================================
+    // 2. DEFINICIÓN MODULAR DE FIGURAS, RECETAS, MÁQUINAS Y NIVELES
+    // =========================================================================
     const SHAPES = {
-      circle:          { id: 'circle',          name: 'Círculo',          kind: 'circle', half: 'full',  fill: '#9ea4ae' },
-      circle_left:     { id: 'circle_left',     name: 'Medio círculo I',  kind: 'circle', half: 'left',  fill: '#9ea4ae' },
-      circle_right:    { id: 'circle_right',    name: 'Medio círculo D',  kind: 'circle', half: 'right', fill: '#9ea4ae' },
-      circle_red:      { id: 'circle_red',      name: 'Círculo rojo',     kind: 'circle', half: 'full',  fill: '#ff6666' },
-      circle_blue:     { id: 'circle_blue',     name: 'Círculo azul',     kind: 'circle', half: 'full',  fill: '#66a3ff' },
-      circle_yellow:   { id: 'circle_yellow',   name: 'Círculo amarillo', kind: 'circle', half: 'full',  fill: '#ffd24c' },
+      // Recursos base extraíbles
+      circle: { id: 'circle', name: 'Círculo', form: 'circle', half: 'full', color: '#8d96a5', isDye: false },
+      square: { id: 'square', name: 'Cuadrado', form: 'square', half: 'full', color: '#8d96a5', isDye: false },
+      star: { id: 'star', name: 'Estrella', form: 'star', half: 'full', color: '#8d96a5', isDye: false },
 
-      square:          { id: 'square',          name: 'Cuadrado',         kind: 'square', half: 'full',  fill: '#9ea4ae' },
-      square_left:     { id: 'square_left',     name: 'Medio cuadrado I', kind: 'square', half: 'left',  fill: '#9ea4ae' },
-      square_right:    { id: 'square_right',    name: 'Medio cuadrado D', kind: 'square', half: 'right', fill: '#9ea4ae' },
-      square_red:      { id: 'square_red',      name: 'Cuadrado rojo',    kind: 'square', half: 'full',  fill: '#ff6666' },
-      square_blue:     { id: 'square_blue',     name: 'Cuadrado azul',    kind: 'square', half: 'full',  fill: '#66a3ff' },
+      // Tintes extraíbles
+      dye_red: { id: 'dye_red', name: 'Tinte Rojo', form: 'dye', half: 'full', color: '#ff5252', isDye: true },
+      dye_blue: { id: 'dye_blue', name: 'Tinte Azul', form: 'dye', half: 'full', color: '#3b82f6', isDye: true },
+      dye_yellow: { id: 'dye_yellow', name: 'Tinte Amarillo', form: 'dye', half: 'full', color: '#f59e0b', isDye: true },
 
-      star:            { id: 'star',            name: 'Estrella',         kind: 'star',   half: 'full',  fill: '#9ea4ae' },
-      star_left:       { id: 'star_left',       name: 'Media estrella I', kind: 'star',   half: 'left',  fill: '#9ea4ae' },
-      star_right:      { id: 'star_right',      name: 'Media estrella D', kind: 'star',   half: 'right', fill: '#9ea4ae' },
-      star_yellow:     { id: 'star_yellow',     name: 'Estrella dorada',  kind: 'star',   half: 'full',  fill: '#ffd24c' },
+      // Mitades cortadas sin pintar
+      circle_left: { id: 'circle_left', name: 'Medio Círculo Izq.', form: 'circle', half: 'left', color: '#8d96a5', isDye: false },
+      circle_right: { id: 'circle_right', name: 'Medio Círculo Der.', form: 'circle', half: 'right', color: '#8d96a5', isDye: false },
+      square_left: { id: 'square_left', name: 'Medio Cuadrado Izq.', form: 'square', half: 'left', color: '#8d96a5', isDye: false },
+      square_right: { id: 'square_right', name: 'Medio Cuadrado Der.', form: 'square', half: 'right', color: '#8d96a5', isDye: false },
+      star_left: { id: 'star_left', name: 'Media Estrella Izq.', form: 'star', half: 'left', color: '#8d96a5', isDye: false },
+      star_right: { id: 'star_right', name: 'Media Estrella Der.', form: 'star', half: 'right', color: '#8d96a5', isDye: false },
 
-      dye_red:         { id: 'dye_red',         name: 'Tinte rojo',       kind: 'dye',    half: 'full',  fill: '#ff6666', isDye: true },
-      dye_blue:        { id: 'dye_blue',        name: 'Tinte azul',       kind: 'dye',    half: 'full',  fill: '#66a3ff', isDye: true },
-      dye_yellow:      { id: 'dye_yellow',      name: 'Tinte amarillo',   kind: 'dye',    half: 'full',  fill: '#ffd24c', isDye: true }
+      // Figuras enteras pintadas
+      red_circle: { id: 'red_circle', name: 'Círculo Rojo', form: 'circle', half: 'full', color: '#ff5252', isDye: false },
+      blue_circle: { id: 'blue_circle', name: 'Círculo Azul', form: 'circle', half: 'full', color: '#3b82f6', isDye: false },
+      yellow_circle: { id: 'yellow_circle', name: 'Círculo Amarillo', form: 'circle', half: 'full', color: '#f59e0b', isDye: false },
+
+      red_square: { id: 'red_square', name: 'Cuadrado Rojo', form: 'square', half: 'full', color: '#ff5252', isDye: false },
+      blue_square: { id: 'blue_square', name: 'Cuadrado Azul', form: 'square', half: 'full', color: '#3b82f6', isDye: false },
+      yellow_square: { id: 'yellow_square', name: 'Cuadrado Amarillo', form: 'square', half: 'full', color: '#f59e0b', isDye: false },
+
+      red_star: { id: 'red_star', name: 'Estrella Roja', form: 'star', half: 'full', color: '#ff5252', isDye: false },
+      blue_star: { id: 'blue_star', name: 'Estrella Azul', form: 'star', half: 'full', color: '#3b82f6', isDye: false },
+      yellow_star: { id: 'yellow_star', name: 'Estrella Amarilla', form: 'star', half: 'full', color: '#f59e0b', isDye: false },
+
+      // Mitades pintadas (resultado de cortar pintado o pintar mitad)
+      red_circle_left: { id: 'red_circle_left', name: 'Medio Círculo Rojo Izq.', form: 'circle', half: 'left', color: '#ff5252', isDye: false },
+      red_circle_right: { id: 'red_circle_right', name: 'Medio Círculo Rojo Der.', form: 'circle', half: 'right', color: '#ff5252', isDye: false },
+      blue_circle_left: { id: 'blue_circle_left', name: 'Medio Círculo Azul Izq.', form: 'circle', half: 'left', color: '#3b82f6', isDye: false },
+      blue_circle_right: { id: 'blue_circle_right', name: 'Medio Círculo Azul Der.', form: 'circle', half: 'right', color: '#3b82f6', isDye: false },
+      yellow_circle_left: { id: 'yellow_circle_left', name: 'Medio Círculo Amarillo Izq.', form: 'circle', half: 'left', color: '#f59e0b', isDye: false },
+      yellow_circle_right: { id: 'yellow_circle_right', name: 'Medio Círculo Amarillo Der.', form: 'circle', half: 'right', color: '#f59e0b', isDye: false },
+
+      red_square_left: { id: 'red_square_left', name: 'Medio Cuadrado Rojo Izq.', form: 'square', half: 'left', color: '#ff5252', isDye: false },
+      red_square_right: { id: 'red_square_right', name: 'Medio Cuadrado Rojo Der.', form: 'square', half: 'right', color: '#ff5252', isDye: false },
+      blue_square_left: { id: 'blue_square_left', name: 'Medio Cuadrado Azul Izq.', form: 'square', half: 'left', color: '#3b82f6', isDye: false },
+      blue_square_right: { id: 'blue_square_right', name: 'Medio Cuadrado Azul Der.', form: 'square', half: 'right', color: '#3b82f6', isDye: false },
+      yellow_square_left: { id: 'yellow_square_left', name: 'Medio Cuadrado Amarillo Izq.', form: 'square', half: 'left', color: '#f59e0b', isDye: false },
+      yellow_square_right: { id: 'yellow_square_right', name: 'Medio Cuadrado Amarillo Der.', form: 'square', half: 'right', color: '#f59e0b', isDye: false },
+
+      red_star_left: { id: 'red_star_left', name: 'Media Estrella Roja Izq.', form: 'star', half: 'left', color: '#ff5252', isDye: false },
+      red_star_right: { id: 'red_star_right', name: 'Media Estrella Roja Der.', form: 'star', half: 'right', color: '#ff5252', isDye: false },
+      blue_star_left: { id: 'blue_star_left', name: 'Media Estrella Azul Izq.', form: 'star', half: 'left', color: '#3b82f6', isDye: false },
+      blue_star_right: { id: 'blue_star_right', name: 'Media Estrella Azul Der.', form: 'star', half: 'right', color: '#3b82f6', isDye: false },
+      yellow_star_left: { id: 'yellow_star_left', name: 'Media Estrella Amarilla Izq.', form: 'star', half: 'left', color: '#f59e0b', isDye: false },
+      yellow_star_right: { id: 'yellow_star_right', name: 'Media Estrella Amarilla Der.', form: 'star', half: 'right', color: '#f59e0b', isDye: false }
     };
 
-    // Recetas de transformación
-    const RECIPES = {
-      cutter: {
-        circle:        ['circle_left', 'circle_right'],
-        circle_red:    ['circle_left', 'circle_right'],
-        circle_blue:   ['circle_left', 'circle_right'],
-        circle_yellow: ['circle_left', 'circle_right'],
-        square:        ['square_left', 'square_right'],
-        square_red:    ['square_left', 'square_right'],
-        square_blue:   ['square_left', 'square_right'],
-        star:          ['star_left',   'star_right'],
-        star_yellow:   ['star_left',   'star_right']
-      },
-      painter: {
-        circle: { dye_red: 'circle_red', dye_blue: 'circle_blue', dye_yellow: 'circle_yellow' },
-        square: { dye_red: 'square_red', dye_blue: 'square_blue' },
-        star:   { dye_yellow: 'star_yellow' }
-      }
-    };
-
-    // Catálogo de máquinas del Dock inferior
     const BUILDINGS = {
       belt: {
         id: 'belt',
         name: 'Cinta',
         key: '1',
         rotatable: true,
-        desc: 'Transporta piezas (arrastra para trazar curvas)'
+        width: 1,
+        desc: 'Transporta piezas, gira en curvas y se fusiona con otras cintas'
       },
       extractor: {
         id: 'extractor',
         name: 'Extractor',
         key: '2',
         rotatable: true,
-        desc: 'Colócalo sobre un yacimiento para extraer recursos'
+        width: 1,
+        desc: 'Extrae figuras o tintes de un yacimiento'
       },
       cutter: {
         id: 'cutter',
         name: 'Cortadora',
         key: '3',
         rotatable: true,
-        isDoubleWidth: true,
-        desc: '1×2: Entra pieza detrás -> Salen 2 mitades paralelas al frente'
+        width: 2,
+        desc: 'Corta una pieza en dos mitades que salen en paralelo'
       },
       painter: {
         id: 'painter',
         name: 'Pintor',
         key: '4',
         rotatable: true,
-        isDoubleWidth: true,
-        desc: '1×2: Pieza por entrada izq. + Tinte por entrada der. -> Sale pintada al frente'
+        width: 2,
+        desc: 'Combina una pieza (izq.) con un tinte (der.)'
       },
       trash: {
         id: 'trash',
         name: 'Papelera',
         key: '5',
         rotatable: false,
+        width: 1,
         desc: 'Elimina piezas sobrantes para evitar atascos'
+      },
+      tunnel: {
+        id: 'tunnel',
+        name: 'Túnel',
+        key: '6',
+        rotatable: true,
+        width: 1,
+        desc: 'Cruza cintas por debajo (hasta 5 casillas alineadas)'
       }
     };
 
-    // Niveles y objetivos del Hub
     const LEVELS = [
-      { target: 'circle',       count: 15,  label: 'Círculo base' },
-      { target: 'circle_left',  count: 20,  label: 'Medio círculo izq.' },
-      { target: 'square',       count: 25,  label: 'Cuadrado base' },
-      { target: 'circle_red',   count: 30,  label: 'Círculo rojo' },
-      { target: 'square_left',  count: 35,  label: 'Medio cuadrado izq.' },
-      { target: 'square_blue',  count: 45,  label: 'Cuadrado azul' },
-      { target: 'star_yellow',  count: 60,  label: 'Estrella dorada' }
+      { level: 1, shape: 'circle', count: 20, tutorialId: 'tut_basics' },
+      { level: 2, shape: 'circle_left', count: 30, tutorialId: 'tut_cutter' },
+      { level: 3, shape: 'square_right', count: 40 },
+      { level: 4, shape: 'red_circle', count: 50, tutorialId: 'tut_painter' },
+      { level: 5, shape: 'blue_square', count: 65 },
+      { level: 6, shape: 'red_circle_left', count: 80 },
+      { level: 7, shape: 'yellow_star', count: 100 },
+      { level: 8, shape: 'blue_star_right', count: 130 }
     ];
 
+    const TUTORIALS = {
+      tut_basics: {
+        tag: 'CONCEPTO 1 · EXTRACCIÓN Y CINTAS',
+        title: 'Conecta un yacimiento al Hub',
+        body: 'Selecciona el Extractor (2), colócalo sobre un yacimiento de círculos apuntando hacia afuera y arrastra la Cinta (1) hasta el Hub central. Las cintas giran y se fusionan solas.'
+      },
+      tut_cutter: {
+        tag: 'CONCEPTO 2 · CORTADORA 1×2 EN PARALELO',
+        title: 'Divide figuras por la mitad',
+        body: 'La Cortadora (3) ocupa 2 casillas de ancho. Entra una figura por detrás y salen ambas mitades hacia adelante: mitad izquierda por la izquierda y mitad derecha por la derecha. Usa la Papelera (5) si te sobra una mitad.'
+      },
+      tut_painter: {
+        tag: 'CONCEPTO 3 · PINTOR 1×2 EN PARALELO',
+        title: 'Tiñe tus figuras',
+        body: 'El Pintor (4) tiene 2 entradas traseras: conecta la figura en el carril izquierdo y un tinte rojo, azul o amarillo en el carril derecho. La pieza pintada saldrá por delante.'
+      }
+    };
+
     // =========================================================================
-    // 2. ESTADO CENTRAL DEL JUEGO Y PERSISTENCIA
+    // 3. ESTADO GLOBAL DEL JUEGO
     // =========================================================================
-    const SAVE_KEY = 'shape_factory_save_v1';
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const minimapCtx = minimapCanvas.getContext('2d');
 
     const state = {
       grid: [],
       items: [],
-      selectedTool: 'belt',
-      rotation: 1, // 1 = Derecha por defecto
       levelIndex: 0,
       delivered: 0,
+      simSpeed: 1,
+      selectedTool: 'belt',
+      rotation: 1, // 0: Arriba, 1: Derecha, 2: Abajo, 3: Izquierda
+      seenTutorials: {},
+      activeTutorial: null,
       deliveryTimestamps: [],
       camera: {
         x: (WORLD_CONFIG.hubX + 1) * WORLD_CONFIG.baseTileSize,
@@ -286,27 +392,20 @@
         tileX: -1,
         tileY: -1,
         isLeftDown: false,
+        isRightDown: false,
+        selectStart: null,
+        selectEnd: null,
         isPanning: false,
         panStartX: 0,
         panStartY: 0,
         lastDragTile: null
       },
       keys: {},
-      minimapDirty: true,
-      speedMultiplier: 1.0
+      minimapDragging: false
     };
 
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    const minimapCanvas = document.getElementById('minimapCanvas');
-    const minimapCtx = minimapCanvas.getContext('2d');
-    const minimapBuffer = document.createElement('canvas');
-    minimapBuffer.width = WORLD_CONFIG.gridSize;
-    minimapBuffer.height = WORLD_CONFIG.gridSize;
-    const minimapBufCtx = minimapBuffer.getContext('2d');
-
     // =========================================================================
-    // 3. GENERACIÓN DEL MUNDO 240x240 Y UTILIDADES DE CUADRÍCULA
+    // 4. UTILIDADES DE TABLERO, COORDENADAS Y GENERACIÓN DE MUNDO
     // =========================================================================
     function inBounds(x, y) {
       return x >= 0 && y >= 0 && x < WORLD_CONFIG.gridSize && y < WORLD_CONFIG.gridSize;
@@ -321,12 +420,9 @@
       );
     }
 
-    function getDoubleSecondaryCoords(x, y, dir) {
-      const rightDir = (dir + 1) % 4;
-      return {
-        x: x + DIRS[rightDir].dx,
-        y: y + DIRS[rightDir].dy
-      };
+    function getRightSideOffset(dir) {
+      // Vector perpendicular hacia la derecha según la dirección frontal `dir`
+      return DIRS[(dir + 1) % 4];
     }
 
     function createSeededRng(seed) {
@@ -337,38 +433,27 @@
       };
     }
 
-    function createBuildingInstance(type, dir = 1, inDir = null, isSecondary = false, parentPos = null) {
-      return {
-        type,
-        dir,
-        inDir: inDir !== null ? inDir : (dir + 2) % 4,
-        isSecondary,
-        parentPos,
-        timer: 0,
-        holdingShape: null,
-        holdingDye: null,
-        cutterOutputs: null
-      };
-    }
-
-    function paintResourceCluster(cx, cy, radius, shapeId, rng) {
+    function paintResourcePatch(cx, cy, resourceId, radius, rng) {
       for (let dy = -radius; dy <= radius; dy++) {
         for (let dx = -radius; dx <= radius; dx++) {
           const tx = cx + dx;
           const ty = cy + dy;
           if (!inBounds(tx, ty) || isHubTile(tx, ty)) continue;
           const dist = Math.hypot(dx, dy);
-          if (dist <= radius - 0.35 + (rng() - 0.5) * 0.8) {
-            state.grid[ty][tx].resource = shapeId;
+          if (dist <= radius - 0.25 + (rng() - 0.5) * 0.7) {
+            state.grid[ty][tx].resource = resourceId;
           }
         }
       }
     }
 
-    function generateWorld() {
+    function initWorld() {
       const N = WORLD_CONFIG.gridSize;
       state.grid = Array.from({ length: N }, () =>
-        Array.from({ length: N }, () => ({ resource: null, building: null }))
+        Array.from({ length: N }, () => ({
+          resource: null,
+          building: null
+        }))
       );
 
       const rng = createSeededRng(20260519);
@@ -376,232 +461,247 @@
       const hy = WORLD_CONFIG.hubY;
 
       // Yacimientos iniciales garantizados cerca del Hub
-      paintResourceCluster(hx - 7, hy - 4, 2, 'circle', rng);
-      paintResourceCluster(hx + 8, hy - 3, 2, 'square', rng);
-      paintResourceCluster(hx - 6, hy + 8, 2, 'dye_red', rng);
-      paintResourceCluster(hx + 7, hy + 8, 2, 'dye_blue', rng);
+      paintResourcePatch(hx - 7, hy - 3, 'circle', 2, rng);
+      paintResourcePatch(hx + 8, hy - 2, 'square', 2, rng);
+      paintResourcePatch(hx - 4, hy + 8, 'dye_red', 2, rng);
+      paintResourcePatch(hx + 6, hy + 8, 'dye_blue', 2, rng);
+      paintResourcePatch(hx - 12, hy - 11, 'star', 2, rng);
+      paintResourcePatch(hx + 13, hy - 11, 'dye_yellow', 2, rng);
 
-      // Yacimientos repartidos por todo el mapa de 240x240
-      const pool = ['circle', 'square', 'dye_red', 'dye_blue', 'dye_yellow', 'star'];
+      // Generación orgánica por todo el mapa 240x240
+      const resourcePool = ['circle', 'square', 'star', 'dye_red', 'dye_blue', 'dye_yellow'];
       for (let i = 0; i < 165; i++) {
-        const rx = Math.floor(rng() * (N - 12)) + 6;
-        const ry = Math.floor(rng() * (N - 12)) + 6;
-        if (Math.hypot(rx - hx, ry - hy) < 12) continue;
-
-        const dist = Math.hypot(rx - hx, ry - hy);
-        let type = pool[Math.floor(rng() * 4)];
-        if (dist > 38 && rng() < 0.38) {
-          type = rng() < 0.5 ? 'star' : 'dye_yellow';
-        }
-        const rad = 2 + Math.floor(rng() * 2);
-        paintResourceCluster(rx, ry, rad, type, rng);
-      }
-      state.minimapDirty = true;
-    }
-
-    // =========================================================================
-    // 4. GUARDADO Y CARGA EN LOCALSTORAGE
-    // =========================================================================
-    function saveGame() {
-      try {
-        const buildings = [];
-        for (let y = 0; y < WORLD_CONFIG.gridSize; y++) {
-          for (let x = 0; x < WORLD_CONFIG.gridSize; x++) {
-            const b = state.grid[y][x].building;
-            if (b && !b.isSecondary) {
-              buildings.push({
-                x,
-                y,
-                type: b.type,
-                dir: b.dir,
-                inDir: b.inDir
-              });
-            }
-          }
-        }
-        localStorage.setItem(SAVE_KEY, JSON.stringify({
-          levelIndex: state.levelIndex,
-          delivered: state.delivered,
-          buildings
-        }));
-      } catch (e) {
-        // Ignorar errores de cuota si ocurre
+        const rx = Math.floor(8 + rng() * (N - 16));
+        const ry = Math.floor(8 + rng() * (N - 16));
+        if (Math.hypot(rx - hx, ry - hy) < 11) continue;
+        const type = resourcePool[Math.floor(rng() * resourcePool.length)];
+        const radius = 2 + Math.floor(rng() * 2);
+        paintResourcePatch(rx, ry, type, radius, rng);
       }
     }
 
-    function loadGame() {
-      try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return;
-        const data = JSON.parse(raw);
-        if (typeof data.levelIndex === 'number') state.levelIndex = data.levelIndex;
-        if (typeof data.delivered === 'number') state.delivered = data.delivered;
-
-        if (Array.isArray(data.buildings)) {
-          for (const b of data.buildings) {
-            if (!inBounds(b.x, b.y) || isHubTile(b.x, b.y) || !BUILDINGS[b.type]) continue;
-            const dir = b.dir ?? 1;
-            if (b.type === 'cutter' || b.type === 'painter') {
-              const sec = getDoubleSecondaryCoords(b.x, b.y, dir);
-              if (inBounds(sec.x, sec.y) && !isHubTile(sec.x, sec.y)) {
-                state.grid[b.y][b.x].building = createBuildingInstance(b.type, dir, b.inDir, false, null);
-                state.grid[sec.y][sec.x].building = createBuildingInstance(b.type, dir, b.inDir, true, { x: b.x, y: b.y });
-              }
-            } else {
-              state.grid[b.y][b.x].building = createBuildingInstance(b.type, dir, b.inDir);
-            }
-          }
-        }
-        state.minimapDirty = true;
-      } catch (err) {
-        // Si el guardado está corrupto, continuar con el mundo limpio
-      }
+    function createBuildingInstance(type, dir) {
+      return {
+        type,
+        dir,
+        inDir: (dir + 2) % 4,
+        progress: 0,
+        heldShape: null,
+        heldDye: null,
+        outLeft: null,
+        outRight: null,
+        isSecondary: false,
+        mainX: -1,
+        mainY: -1
+      };
     }
 
-    // =========================================================================
-    // 5. CONSTRUCCIÓN Y DEMOLICIÓN EN EL TABLERO
-    // =========================================================================
-    function removeBuildingAt(x, y) {
-      if (!inBounds(x, y) || isHubTile(x, y)) return false;
-      const cell = state.grid[y][x];
-      const b = cell.building;
-      if (!b) return false;
+    function updateBeltConnectionsAt(x, y) {
+      if (!inBounds(x, y)) return;
+      const b = state.grid[y][x].building;
+      if (!b || b.type !== 'belt') return;
 
-      if (b.type === 'cutter' || b.type === 'painter') {
-        const mainX = b.isSecondary && b.parentPos ? b.parentPos.x : x;
-        const mainY = b.isSecondary && b.parentPos ? b.parentPos.y : y;
-        const mainB = inBounds(mainX, mainY) ? state.grid[mainY][mainX].building : null;
-        if (mainB && (mainB.type === 'cutter' || mainB.type === 'painter')) {
-          const sec = getDoubleSecondaryCoords(mainX, mainY, mainB.dir);
-          state.grid[mainY][mainX].building = null;
-          if (inBounds(sec.x, sec.y) && state.grid[sec.y][sec.x].building?.type === mainB.type) {
-            state.grid[sec.y][sec.x].building = null;
-          }
-          state.items = state.items.filter(
-            it => (Math.round(it.x) !== mainX || Math.round(it.y) !== mainY) &&
-                  (Math.round(it.x) !== sec.x || Math.round(it.y) !== sec.y)
-          );
-          state.minimapDirty = true;
-          return true;
+      // Detectar desde qué direcciones vecinas entran cintas o salidas de máquinas
+      const incoming = [];
+      for (let side = 0; side < 4; side++) {
+        if (side === b.dir) continue; // su propia salida
+        const nx = x + DIRS[side].dx;
+        const ny = y + DIRS[side].dy;
+        if (!inBounds(nx, ny)) continue;
+        const nb = state.grid[ny][nx].building;
+        if (!nb) continue;
+
+        const towardUs = (side + 2) % 4;
+        if (nb.type === 'belt' && nb.dir === towardUs) {
+          incoming.push(side);
+        } else if ((nb.type === 'extractor' || nb.type === 'tunnel' || nb.type === 'cutter' || nb.type === 'painter') && nb.dir === towardUs) {
+          incoming.push(side);
         }
       }
 
-      cell.building = null;
-      state.items = state.items.filter(it => Math.round(it.x) !== x || Math.round(it.y) !== y);
-      state.minimapDirty = true;
-      return true;
+      const backDir = (b.dir + 2) % 4;
+      if (incoming.length === 1) {
+        b.inDir = incoming[0];
+      } else if (incoming.includes(backDir)) {
+        b.inDir = backDir;
+      } else if (incoming.length > 0) {
+        b.inDir = incoming[0];
+      } else {
+        b.inDir = backDir;
+      }
     }
 
-    function placeBuildingAt(x, y, dragFromTile = null) {
+    function refreshNeighborhoodBelts(x, y) {
+      updateBeltConnectionsAt(x, y);
+      for (let d = 0; d < 4; d++) {
+        updateBeltConnectionsAt(x + DIRS[d].dx, y + DIRS[d].dy);
+      }
+    }
+
+    function placeBuildingAt(x, y, prevDragTile) {
       if (!inBounds(x, y) || isHubTile(x, y)) return;
+
+      // Si se está arrastrando con cinta, orientar automáticamente la cinta anterior hacia la actual
+      if (state.selectedTool === 'belt' && prevDragTile) {
+        const dx = x - prevDragTile.x;
+        const dy = y - prevDragTile.y;
+        if (Math.abs(dx) + Math.abs(dy) === 1) {
+          let moveDir = state.rotation;
+          if (dx === 1) moveDir = 1;
+          else if (dx === -1) moveDir = 3;
+          else if (dy === 1) moveDir = 2;
+          else if (dy === -1) moveDir = 0;
+
+          state.rotation = moveDir;
+          const prevCell = state.grid[prevDragTile.y]?.[prevDragTile.x];
+          if (prevCell && prevCell.building && prevCell.building.type === 'belt') {
+            prevCell.building.dir = moveDir;
+            refreshNeighborhoodBelts(prevDragTile.x, prevDragTile.y);
+          }
+        }
+      }
+
       const def = BUILDINGS[state.selectedTool];
       if (!def) return;
 
-      const cell = state.grid[y][x];
-      let outDir = state.rotation;
-      let inDir = (outDir + 2) % 4;
+      if (def.width === 2) {
+        const rightOff = getRightSideOffset(state.rotation);
+        const sx = x + rightOff.dx;
+        const sy = y + rightOff.dy;
+        if (!inBounds(sx, sy) || isHubTile(sx, sy)) return;
 
-      // Máquinas dobles 1x2 en paralelo (Cortadora y Pintor)
-      if (def.id === 'cutter' || def.id === 'painter') {
-        const sec = getDoubleSecondaryCoords(x, y, outDir);
-        if (!inBounds(sec.x, sec.y) || isHubTile(sec.x, sec.y)) {
-          showToast(`No hay espacio libre a la derecha para el ${def.name} 1×2`);
-          return;
-        }
         removeBuildingAt(x, y);
-        removeBuildingAt(sec.x, sec.y);
+        removeBuildingAt(sx, sy);
 
-        state.grid[y][x].building = createBuildingInstance(def.id, outDir, inDir, false, null);
-        state.grid[sec.y][sec.x].building = createBuildingInstance(def.id, outDir, inDir, true, { x, y });
-        state.minimapDirty = true;
-        saveGame();
-        return;
-      }
+        const mainB = createBuildingInstance(state.selectedTool, state.rotation);
+        const secB = createBuildingInstance(state.selectedTool, state.rotation);
+        secB.isSecondary = true;
+        secB.mainX = x;
+        secB.mainY = y;
 
-      // Si había una máquina 1x2 ocupando esta casilla, limpiarla completa antes de construir
-      if (cell.building?.type === 'cutter' || cell.building?.type === 'painter') {
+        state.grid[y][x].building = mainB;
+        state.grid[sy][sx].building = secB;
+
+        refreshNeighborhoodBelts(x, y);
+        refreshNeighborhoodBelts(sx, sy);
+      } else {
         removeBuildingAt(x, y);
+        const b = createBuildingInstance(state.selectedTool, state.rotation);
+        state.grid[y][x].building = b;
+        refreshNeighborhoodBelts(x, y);
       }
 
-      // Auto-orientación y curvas de cintas al arrastrar
-      if (def.id === 'belt' && dragFromTile) {
-        const dx = x - dragFromTile.x;
-        const dy = y - dragFromTile.y;
-        if (Math.abs(dx) + Math.abs(dy) === 1) {
-          let moveDir = 1;
-          if (dy === -1) moveDir = 0;
-          else if (dx === 1) moveDir = 1;
-          else if (dy === 1) moveDir = 2;
-          else if (dx === -1) moveDir = 3;
-
-          outDir = moveDir;
-          inDir = (moveDir + 2) % 4;
-          state.rotation = moveDir;
-
-          const prevCell = state.grid[dragFromTile.y]?.[dragFromTile.x];
-          if (prevCell?.building?.type === 'belt') {
-            prevCell.building.dir = moveDir;
-          }
-        }
-      } else if (def.id === 'belt') {
-        // Detectar si hay alguna cinta o máquina vecina apuntando hacia esta casilla para orientar su entrada
-        for (let d = 0; d < 4; d++) {
-          const oppDir = (d + 2) % 4;
-          if (d === outDir) continue;
-          const nx = x + DIRS[d].dx;
-          const ny = y + DIRS[d].dy;
-          if (!inBounds(nx, ny)) continue;
-          const nb = state.grid[ny][nx].building;
-          if (nb && nb.dir === oppDir && nb.type !== 'trash') {
-            inDir = d;
-            break;
-          }
-        }
-      }
-
-      if (def.id === 'extractor' && !cell.resource) {
-        showToast('Coloca el Extractor sobre un yacimiento de recursos');
-      }
-
-      cell.building = createBuildingInstance(def.id, outDir, inDir);
-      state.minimapDirty = true;
       saveGame();
     }
 
+    function removeBuildingAt(x, y) {
+      if (!inBounds(x, y)) return false;
+      const b = state.grid[y][x].building;
+      if (!b) return false;
+
+      if (b.isSecondary && inBounds(b.mainX, b.mainY)) {
+        const mx = b.mainX;
+        const my = b.mainY;
+        state.grid[y][x].building = null;
+        state.grid[my][mx].building = null;
+        clearItemsOnTile(x, y);
+        clearItemsOnTile(mx, my);
+        refreshNeighborhoodBelts(x, y);
+        refreshNeighborhoodBelts(mx, my);
+        return true;
+      }
+
+      if (BUILDINGS[b.type]?.width === 2 && !b.isSecondary) {
+        const rightOff = getRightSideOffset(b.dir);
+        const sx = x + rightOff.dx;
+        const sy = y + rightOff.dy;
+        state.grid[y][x].building = null;
+        clearItemsOnTile(x, y);
+        refreshNeighborhoodBelts(x, y);
+        if (inBounds(sx, sy) && state.grid[sy][sx].building?.isSecondary) {
+          state.grid[sy][sx].building = null;
+          clearItemsOnTile(sx, sy);
+          refreshNeighborhoodBelts(sx, sy);
+        }
+        return true;
+      }
+
+      state.grid[y][x].building = null;
+      clearItemsOnTile(x, y);
+      refreshNeighborhoodBelts(x, y);
+      return true;
+    }
+
+    function clearItemsOnTile(x, y) {
+      state.items = state.items.filter(it => Math.round(it.x) !== x || Math.round(it.y) !== y);
+    }
+
     // =========================================================================
-    // 6. SIMULACIÓN DE PIEZAS Y MÁQUINAS
+    // 5. SIMULACIÓN DE PIEZAS, MÁQUINAS Y TÚNELES
     // =========================================================================
+    function findTunnelExit(entryX, entryY, dir) {
+      const vec = DIRS[dir];
+      for (let step = 1; step <= WORLD_CONFIG.tunnelMaxDist; step++) {
+        const tx = entryX + vec.dx * step;
+        const ty = entryY + vec.dy * step;
+        if (!inBounds(tx, ty) || isHubTile(tx, ty)) return null;
+        const b = state.grid[ty][tx].building;
+        if (b && b.type === 'tunnel' && b.dir === dir) {
+          return { x: tx, y: ty, dist: step };
+        }
+      }
+      return null;
+    }
+
     function getCurrentLevelTarget() {
       if (state.levelIndex < LEVELS.length) {
         return LEVELS[state.levelIndex];
       }
-      const extraIndex = state.levelIndex - LEVELS.length;
-      const cycle = [
-        { target: 'circle_red',  base: 75,  label: 'Círculo rojo' },
-        { target: 'square_blue', base: 90,  label: 'Cuadrado azul' },
-        { target: 'star_yellow', base: 110, label: 'Estrella dorada' }
-      ];
-      const item = cycle[extraIndex % cycle.length];
+      // Niveles infinitos procedimentales tras superar los 8 contratos base
+      const extra = state.levelIndex - LEVELS.length + 1;
+      const pool = ['red_square', 'blue_circle_left', 'yellow_star_right', 'red_star', 'blue_square_left'];
       return {
-        target: item.target,
-        count: item.base + Math.floor(extraIndex / cycle.length) * 35,
-        label: item.label
+        level: state.levelIndex + 1,
+        shape: pool[(extra - 1) % pool.length],
+        count: 150 + extra * 40
       };
     }
 
-    function deliverItemToHub(shapeId) {
-      const current = getCurrentLevelTarget();
-      if (shapeId === current.target) {
-        state.delivered++;
-        state.deliveryTimestamps.push(performance.now());
-        if (state.delivered >= current.count) {
-          state.levelIndex++;
-          state.delivered = 0;
-          state.speedMultiplier = 1 + Math.min(1.5, state.levelIndex * 0.08);
-          showToast(`¡Nivel ${state.levelIndex + 1} desbloqueado!`);
-        }
-        saveGame();
+    function registerHubDelivery(shapeId) {
+      const target = getCurrentLevelTarget();
+      if (shapeId !== target.shape) return;
+
+      state.delivered++;
+      state.deliveryTimestamps.push(performance.now());
+
+      if (state.delivered >= target.count) {
+        state.levelIndex++;
+        state.delivered = 0;
+        showToast(`¡Nivel ${state.levelIndex + 1} desbloqueado!`);
+        checkTutorialForCurrentLevel();
       }
+      updateHudUI();
+      saveGame();
+    }
+
+    function getCutOutputs(shapeId) {
+      const s = SHAPES[shapeId];
+      if (!s || s.isDye || s.half !== 'full') return null;
+      return {
+        left: `${shapeId}_left`,
+        right: `${shapeId}_right`
+      };
+    }
+
+    function getPaintedOutput(shapeId, dyeId) {
+      const s = SHAPES[shapeId];
+      const d = SHAPES[dyeId];
+      if (!s || s.isDye || !d || !d.isDye) return null;
+
+      const colorPrefix = dyeId.replace('dye_', ''); // red | blue | yellow
+      const cleanBase = shapeId.replace(/^(red|blue|yellow)_/, '');
+      const resultId = `${colorPrefix}_${cleanBase}`;
+      return SHAPES[resultId] ? resultId : null;
     }
 
     function canBuildingAcceptItem(x, y, fromDir, shapeId) {
@@ -614,7 +714,6 @@
       if (b.type === 'trash') return true;
 
       if (b.type === 'belt') {
-        // Evitar que una cinta reciba desde su propia salida (permite fusión desde detrás y ambos laterales)
         if ((fromDir + 2) % 4 === b.dir) return false;
         const occupied = state.items.some(
           it => Math.round(it.x) === x && Math.round(it.y) === y && it.progress < 0.52
@@ -622,180 +721,172 @@
         return !occupied;
       }
 
+      if (b.type === 'tunnel') {
+        if (fromDir !== b.dir) return false;
+        const exitPos = findTunnelExit(x, y, b.dir);
+        if (!exitPos) return false;
+        const outX = exitPos.x + DIRS[b.dir].dx;
+        const outY = exitPos.y + DIRS[b.dir].dy;
+        return canBuildingAcceptItem(outX, outY, b.dir, shapeId);
+      }
+
       if (b.type === 'cutter') {
-        const mainB = b.isSecondary && b.parentPos
-          ? state.grid[b.parentPos.y]?.[b.parentPos.x]?.building
-          : b;
-        if (!mainB || mainB.type !== 'cutter') return false;
-        if (fromDir !== mainB.dir) return false;
-        if (!RECIPES.cutter[shapeId]) return false;
-        return !mainB.holdingShape && !mainB.cutterOutputs;
+        const mainB = b.isSecondary ? state.grid[b.mainY]?.[b.mainX]?.building : b;
+        if (!mainB || fromDir !== mainB.dir) return false;
+        const s = SHAPES[shapeId];
+        if (!s || s.isDye || s.half !== 'full') return false;
+        return !mainB.heldShape && !mainB.outLeft && !mainB.outRight;
       }
 
       if (b.type === 'painter') {
-        const mainB = b.isSecondary && b.parentPos
-          ? state.grid[b.parentPos.y]?.[b.parentPos.x]?.building
-          : b;
-        if (!mainB || mainB.type !== 'painter') return false;
-        const shapeDef = SHAPES[shapeId];
-        if (!shapeDef) return false;
-        if (fromDir !== mainB.dir) return false;
+        const mainB = b.isSecondary ? state.grid[b.mainY]?.[b.mainX]?.building : b;
+        if (!mainB || fromDir !== mainB.dir) return false;
+        const s = SHAPES[shapeId];
+        if (!s) return false;
 
-        // Carril izquierdo: pieza | Carril derecho: tinte
         if (!b.isSecondary) {
-          return !shapeDef.isDye && !mainB.holdingShape;
-        }
-        return Boolean(shapeDef.isDye) && !mainB.holdingDye;
-      }
-
-      return false;
-    }
-
-    function depositIntoBuilding(b, fromDir, shapeId) {
-      if (b.type === 'trash') return true;
-      if (b.type === 'cutter') {
-        const mainB = b.isSecondary && b.parentPos
-          ? state.grid[b.parentPos.y]?.[b.parentPos.x]?.building
-          : b;
-        if (!mainB) return false;
-        mainB.holdingShape = shapeId;
-        mainB.timer = 0;
-        return true;
-      }
-      if (b.type === 'painter') {
-        const mainB = b.isSecondary && b.parentPos
-          ? state.grid[b.parentPos.y]?.[b.parentPos.x]?.building
-          : b;
-        if (!mainB) return false;
-        if (!b.isSecondary) {
-          mainB.holdingShape = shapeId;
+          // Carril izquierdo: solo acepta figuras
+          return !s.isDye && !mainB.heldShape && !mainB.outLeft;
         } else {
-          mainB.holdingDye = shapeId;
+          // Carril derecho: solo acepta tintes
+          return s.isDye && !mainB.heldDye && !mainB.outLeft;
         }
-        mainB.timer = 0;
-        return true;
       }
+
       return false;
     }
 
-    function emitItemFromPort(fromX, fromY, outDir, shapeId) {
-      const nx = fromX + DIRS[outDir].dx;
-      const ny = fromY + DIRS[outDir].dy;
+    function depositIntoBuilding(b, fromDir, shapeId, bx = -1, by = -1) {
+      if (b.type === 'trash') return true;
+
+      if (b.type === 'tunnel' && bx >= 0 && by >= 0) {
+        const exitPos = findTunnelExit(bx, by, b.dir);
+        if (!exitPos) return false;
+        return emitItemFromPort(exitPos.x, exitPos.y, b.dir, shapeId);
+      }
+
+      if (b.type === 'cutter') {
+        const mainB = b.isSecondary ? state.grid[b.mainY]?.[b.mainX]?.building : b;
+        if (!mainB) return false;
+        mainB.heldShape = shapeId;
+        mainB.progress = 0;
+        return true;
+      }
+
+      if (b.type === 'painter') {
+        const mainB = b.isSecondary ? state.grid[b.mainY]?.[b.mainX]?.building : b;
+        if (!mainB) return false;
+        if (!b.isSecondary) {
+          mainB.heldShape = shapeId;
+        } else {
+          mainB.heldDye = shapeId;
+        }
+        return true;
+      }
+
+      if (b.type === 'belt' && bx >= 0 && by >= 0) {
+        state.items.push({
+          x: bx,
+          y: by,
+          shape: shapeId,
+          progress: 0.02,
+          fromDir
+        });
+        return true;
+      }
+
+      return false;
+    }
+
+    function emitItemFromPort(portX, portY, outDir, shapeId) {
+      const nx = portX + DIRS[outDir].dx;
+      const ny = portY + DIRS[outDir].dy;
       if (!inBounds(nx, ny)) return false;
 
       if (isHubTile(nx, ny)) {
-        deliverItemToHub(shapeId);
+        registerHubDelivery(shapeId);
         return true;
       }
 
       const targetB = state.grid[ny][nx].building;
       if (!targetB) return false;
 
-      if (targetB.type === 'belt') {
-        if (!canBuildingAcceptItem(nx, ny, outDir, shapeId)) return false;
-        state.items.push({
-          shape: shapeId,
-          x: nx,
-          y: ny,
-          fromDir: outDir,
-          toDir: targetB.dir,
-          progress: 0.05
-        });
-        return true;
-      }
-
       if (canBuildingAcceptItem(nx, ny, outDir, shapeId)) {
-        return depositIntoBuilding(targetB, outDir, shapeId);
+        return depositIntoBuilding(targetB, outDir, shapeId, nx, ny);
       }
 
       return false;
     }
 
     function updateSimulation(dt) {
-      const effectiveDt = dt * state.speedMultiplier;
+      const effDt = dt * state.simSpeed;
+      const N = WORLD_CONFIG.gridSize;
 
       // 1. Actualizar máquinas activas
-      for (let y = 0; y < WORLD_CONFIG.gridSize; y++) {
-        for (let x = 0; x < WORLD_CONFIG.gridSize; x++) {
+      for (let y = 0; y < N; y++) {
+        for (let x = 0; x < N; x++) {
           const cell = state.grid[y][x];
           const b = cell.building;
-          if (!b) continue;
+          if (!b || b.type === 'belt' || b.type === 'trash' || b.type === 'tunnel' || b.isSecondary) continue;
 
-          // EXTRACTOR
           if (b.type === 'extractor') {
-            if (cell.resource) {
-              b.timer += effectiveDt;
-              if (b.timer >= WORLD_CONFIG.extractorTime) {
-                if (emitItemFromPort(x, y, b.dir, cell.resource)) {
-                  b.timer = 0;
-                } else {
-                  b.timer = WORLD_CONFIG.extractorTime;
-                }
+            if (!cell.resource) continue;
+            b.progress += effDt / WORLD_CONFIG.extractorTime;
+            if (b.progress >= 1) {
+              if (emitItemFromPort(x, y, b.dir, cell.resource)) {
+                b.progress = 0;
+              } else {
+                b.progress = 1;
               }
             }
-          }
-
-          // CORTADORA 1x2 EN PARALELO
-          else if (b.type === 'cutter' && !b.isSecondary) {
-            if (b.holdingShape && !b.cutterOutputs) {
-              b.timer += effectiveDt;
-              if (b.timer >= WORLD_CONFIG.cutterTime) {
-                const pair = RECIPES.cutter[b.holdingShape];
-                if (pair) {
-                  b.cutterOutputs = [pair[0], pair[1]];
+          } else if (b.type === 'cutter') {
+            if (b.heldShape && !b.outLeft && !b.outRight) {
+              b.progress += effDt / WORLD_CONFIG.cutterTime;
+              if (b.progress >= 1) {
+                const outs = getCutOutputs(b.heldShape);
+                if (outs) {
+                  b.outLeft = outs.left;
+                  b.outRight = outs.right;
                 }
-                b.holdingShape = null;
-                b.timer = 0;
+                b.heldShape = null;
+                b.progress = 0;
               }
             }
 
-            if (b.cutterOutputs) {
-              const frontDir = b.dir;
-              const sec = getDoubleSecondaryCoords(x, y, b.dir);
+            if (b.outLeft || b.outRight) {
+              const rightOff = getRightSideOffset(b.dir);
+              const rx = x + rightOff.dx;
+              const ry = y + rightOff.dy;
 
-              const leftOutX = x + DIRS[frontDir].dx;
-              const leftOutY = y + DIRS[frontDir].dy;
-              const rightOutX = sec.x + DIRS[frontDir].dx;
-              const rightOutY = sec.y + DIRS[frontDir].dy;
+              const leftFrontHasTarget = inBounds(x + DIRS[b.dir].dx, y + DIRS[b.dir].dy) &&
+                (isHubTile(x + DIRS[b.dir].dx, y + DIRS[b.dir].dy) || state.grid[y + DIRS[b.dir].dy][x + DIRS[b.dir].dx].building);
+              const rightFrontHasTarget = inBounds(rx + DIRS[b.dir].dx, ry + DIRS[b.dir].dy) &&
+                (isHubTile(rx + DIRS[b.dir].dx, ry + DIRS[b.dir].dy) || state.grid[ry + DIRS[b.dir].dy][rx + DIRS[b.dir].dx].building);
 
-              const hasLeftReceiver = inBounds(leftOutX, leftOutY) && (isHubTile(leftOutX, leftOutY) || Boolean(state.grid[leftOutY][leftOutX].building));
-              const hasRightReceiver = inBounds(rightOutX, rightOutY) && (isHubTile(rightOutX, rightOutY) || Boolean(state.grid[rightOutY][rightOutX].building));
-
-              if (b.cutterOutputs[0] && hasLeftReceiver) {
-                if (emitItemFromPort(x, y, frontDir, b.cutterOutputs[0])) {
-                  b.cutterOutputs[0] = null;
-                  if (!hasRightReceiver) b.cutterOutputs[1] = null;
-                }
+              if (b.outLeft && emitItemFromPort(x, y, b.dir, b.outLeft)) {
+                b.outLeft = null;
+                if (!rightFrontHasTarget) b.outRight = null;
               }
-              if (b.cutterOutputs && b.cutterOutputs[1] && hasRightReceiver) {
-                if (emitItemFromPort(sec.x, sec.y, frontDir, b.cutterOutputs[1])) {
-                  b.cutterOutputs[1] = null;
-                  if (!hasLeftReceiver) b.cutterOutputs[0] = null;
-                }
-              }
-
-              if (b.cutterOutputs && !b.cutterOutputs[0] && !b.cutterOutputs[1]) {
-                b.cutterOutputs = null;
+              if (b.outRight && emitItemFromPort(rx, ry, b.dir, b.outRight)) {
+                b.outRight = null;
+                if (!leftFrontHasTarget) b.outLeft = null;
               }
             }
-          }
+          } else if (b.type === 'painter') {
+            if (b.heldShape && b.heldDye && !b.outLeft) {
+              b.progress += effDt / WORLD_CONFIG.painterTime;
+              if (b.progress >= 1) {
+                const painted = getPaintedOutput(b.heldShape, b.heldDye);
+                b.outLeft = painted || b.heldShape;
+                b.heldShape = null;
+                b.heldDye = null;
+                b.progress = 0;
+              }
+            }
 
-          // PINTOR 1x2 EN PARALELO
-          else if (b.type === 'painter' && !b.isSecondary) {
-            if (b.holdingShape && b.holdingDye) {
-              b.timer += effectiveDt;
-              if (b.timer >= WORLD_CONFIG.painterTime) {
-                const baseDef = SHAPES[b.holdingShape];
-                const paintedId = baseDef && RECIPES.painter[baseDef.kind]?.[b.holdingDye];
-                const resultShape = paintedId || b.holdingShape;
-
-                if (emitItemFromPort(x, y, b.dir, resultShape)) {
-                  b.holdingShape = null;
-                  b.holdingDye = null;
-                  b.timer = 0;
-                } else {
-                  b.timer = WORLD_CONFIG.painterTime;
-                }
+            if (b.outLeft) {
+              if (emitItemFromPort(x, y, b.dir, b.outLeft)) {
+                b.outLeft = null;
               }
             }
           }
@@ -806,32 +897,28 @@
       const nextItems = [];
       for (let i = 0; i < state.items.length; i++) {
         const it = state.items[i];
-        const gx = Math.round(it.x);
-        const gy = Math.round(it.y);
-        if (!inBounds(gx, gy)) continue;
+        const tx = Math.round(it.x);
+        const ty = Math.round(it.y);
+        if (!inBounds(tx, ty)) continue;
 
-        const b = state.grid[gy][gx].building;
+        const b = state.grid[ty][tx].building;
         if (!b || b.type !== 'belt') continue;
 
-        it.toDir = b.dir;
-        it.progress += WORLD_CONFIG.beltSpeed * effectiveDt;
-
-        // Evitar colisiones con otra pieza más adelantada en la misma cinta
-        const blockedAhead = state.items.some(
-          other =>
-            other !== it &&
-            Math.round(other.x) === gx &&
-            Math.round(other.y) === gy &&
-            other.progress > it.progress &&
-            other.progress - it.progress < 0.48
-        );
-        if (blockedAhead && it.progress > 0.5) {
-          it.progress = 0.5;
+        // Comprobar si hay otra pieza delante en la misma cinta
+        let maxProg = 1.0;
+        for (let j = 0; j < state.items.length; j++) {
+          if (i === j) continue;
+          const other = state.items[j];
+          if (Math.round(other.x) === tx && Math.round(other.y) === ty && other.progress > it.progress) {
+            maxProg = Math.min(maxProg, other.progress - 0.52);
+          }
         }
 
+        it.progress = Math.min(maxProg, it.progress + effDt * WORLD_CONFIG.beltSpeed);
+
         if (it.progress >= 1.0) {
-          const nx = gx + DIRS[b.dir].dx;
-          const ny = gy + DIRS[b.dir].dy;
+          const nx = tx + DIRS[b.dir].dx;
+          const ny = ty + DIRS[b.dir].dy;
           if (!inBounds(nx, ny)) {
             it.progress = 1.0;
             nextItems.push(it);
@@ -839,31 +926,13 @@
           }
 
           if (isHubTile(nx, ny)) {
-            deliverItemToHub(it.shape);
+            registerHubDelivery(it.shape);
             continue;
           }
 
           const targetB = state.grid[ny][nx].building;
-          if (!targetB) {
-            it.progress = 1.0;
-            nextItems.push(it);
-            continue;
-          }
-
-          if (targetB.type === 'belt') {
-            if (canBuildingAcceptItem(nx, ny, b.dir, it.shape)) {
-              it.x = nx;
-              it.y = ny;
-              it.fromDir = b.dir;
-              it.toDir = targetB.dir;
-              it.progress -= 1.0;
-              nextItems.push(it);
-            } else {
-              it.progress = 1.0;
-              nextItems.push(it);
-            }
-          } else if (canBuildingAcceptItem(nx, ny, b.dir, it.shape)) {
-            depositIntoBuilding(targetB, b.dir, it.shape);
+          if (targetB && canBuildingAcceptItem(nx, ny, b.dir, it.shape)) {
+            depositIntoBuilding(targetB, b.dir, it.shape, nx, ny);
           } else {
             it.progress = 1.0;
             nextItems.push(it);
@@ -876,7 +945,7 @@
     }
 
     // =========================================================================
-    // 7. UTILIDADES DE DIBUJO VECTORIAL Y SPRITES HD
+    // 6. RENDERIZADO VECTORIAL ESTILO SHAPEZ.IO
     // =========================================================================
     function roundRect(context, x, y, w, h, r) {
       const radius = Math.min(r, w / 2, h / 2);
@@ -889,63 +958,79 @@
       context.closePath();
     }
 
-    function drawArrowBadge(context, x, y, angle, color, size) {
+    function drawArrowBadge(context, x, y, dir, color, size) {
       context.save();
       context.translate(x, y);
-      context.rotate(angle);
+      context.rotate((dir * Math.PI) / 2);
       context.fillStyle = color;
       context.beginPath();
-      context.moveTo(0, -size);
-      context.lineTo(size * 0.85, size * 0.65);
-      context.lineTo(-size * 0.85, size * 0.65);
+      context.moveTo(0, -size * 0.72);
+      context.lineTo(size * 0.65, size * 0.52);
+      context.lineTo(0, size * 0.24);
+      context.lineTo(-size * 0.65, size * 0.52);
       context.closePath();
       context.fill();
       context.restore();
     }
 
     function drawShapeGraphic(context, shapeId, cx, cy, radius) {
-      const def = SHAPES[shapeId];
-      if (!def) return;
+      const s = SHAPES[shapeId];
+      if (!s) return;
 
       context.save();
       context.translate(cx, cy);
-      context.fillStyle = def.fill;
-      context.strokeStyle = '#222428';
-      context.lineWidth = Math.max(1.4, radius * 0.16);
-      context.lineJoin = 'round';
 
-      if (def.isDye) {
+      if (s.isDye) {
+        // Gota de tinte con brillo
+        context.fillStyle = s.color;
+        context.strokeStyle = '#222428';
+        context.lineWidth = Math.max(1.6, radius * 0.14);
         context.beginPath();
         context.moveTo(0, -radius * 1.05);
-        context.bezierCurveTo(radius * 0.85, -radius * 0.15, radius * 0.85, radius * 0.95, 0, radius * 0.95);
-        context.bezierCurveTo(-radius * 0.85, radius * 0.95, -radius * 0.85, -radius * 0.15, 0, -radius * 1.05);
+        context.bezierCurveTo(radius * 0.85, -radius * 0.15, radius * 0.92, radius * 0.95, 0, radius * 0.95);
+        context.bezierCurveTo(-radius * 0.92, radius * 0.95, -radius * 0.85, -radius * 0.15, 0, -radius * 1.05);
         context.closePath();
         context.fill();
         context.stroke();
+
+        context.fillStyle = 'rgba(255,255,255,0.42)';
+        context.beginPath();
+        context.arc(-radius * 0.25, radius * 0.25, radius * 0.2, 0, Math.PI * 2);
+        context.fill();
         context.restore();
         return;
       }
 
-      if (def.half === 'left') {
+      // Recorte si es mitad izquierda o derecha
+      if (s.half === 'left') {
         context.beginPath();
-        context.rect(-radius * 1.3, -radius * 1.3, radius * 1.3, radius * 2.6);
+        context.rect(-radius * 1.4, -radius * 1.4, radius * 1.4, radius * 2.8);
         context.clip();
-      } else if (def.half === 'right') {
+      } else if (s.half === 'right') {
         context.beginPath();
-        context.rect(0, -radius * 1.3, radius * 1.3, radius * 2.6);
+        context.rect(0, -radius * 1.4, radius * 1.4, radius * 2.8);
         context.clip();
       }
 
-      context.beginPath();
-      if (def.kind === 'circle') {
-        context.arc(0, 0, radius, 0, Math.PI * 2);
-      } else if (def.kind === 'square') {
-        const s = radius * 1.72;
-        roundRect(context, -s / 2, -s / 2, s, s, radius * 0.22);
-      } else if (def.kind === 'star') {
+      context.fillStyle = s.color;
+      context.strokeStyle = '#222428';
+      context.lineWidth = Math.max(1.8, radius * 0.15);
+
+      if (s.form === 'circle') {
+        context.beginPath();
+        context.arc(0, 0, radius * 0.88, 0, Math.PI * 2);
+        context.fill();
+        context.stroke();
+      } else if (s.form === 'square') {
+        const side = radius * 1.62;
+        roundRect(context, -side / 2, -side / 2, side, side, radius * 0.18);
+        context.fill();
+        context.stroke();
+      } else if (s.form === 'star') {
+        context.beginPath();
         const spikes = 5;
-        const outerR = radius * 1.08;
-        const innerR = radius * 0.48;
+        const outerR = radius * 0.96;
+        const innerR = radius * 0.45;
         for (let i = 0; i < spikes * 2; i++) {
           const r = i % 2 === 0 ? outerR : innerR;
           const angle = (i * Math.PI) / spikes - Math.PI / 2;
@@ -955,141 +1040,102 @@
           else context.lineTo(px, py);
         }
         context.closePath();
+        context.fill();
+        context.stroke();
       }
-      context.fill();
-      context.stroke();
 
-      if (def.half === 'left' || def.half === 'right') {
+      // Línea de corte central limpia cuando es una mitad
+      if (s.half !== 'full') {
         context.beginPath();
-        context.moveTo(0, -radius * 1.05);
-        context.lineTo(0, radius * 1.05);
+        context.moveTo(0, -radius * 0.95);
+        context.lineTo(0, radius * 0.95);
         context.stroke();
       }
 
       context.restore();
     }
 
-    function getBeltConnections(x, y, b) {
-      const inputs = [];
-      const backDir = (b.dir + 2) % 4;
+    function drawBeltTile(context, b, px, py, ts, tx, ty) {
+      const cx = px + ts / 2;
+      const cy = py + ts / 2;
+      const trackW = ts * 0.62;
+      const innerW = ts * 0.46;
 
-      if (x >= 0 && y >= 0 && inBounds(x, y)) {
+      // Detectar todas las entradas conectadas (para dibujar fusiones en T / cruces)
+      const backDir = (b.dir + 2) % 4;
+      const connectedDirs = new Set([b.dir, b.inDir !== undefined ? b.inDir : backDir]);
+
+      if (tx >= 0 && ty >= 0 && inBounds(tx, ty)) {
         for (let side = 0; side < 4; side++) {
           if (side === b.dir) continue;
-          const nx = x + DIRS[side].dx;
-          const ny = y + DIRS[side].dy;
+          const nx = tx + DIRS[side].dx;
+          const ny = ty + DIRS[side].dy;
           if (!inBounds(nx, ny)) continue;
           const nb = state.grid[ny][nx].building;
-          if (!nb || nb.type === 'trash') continue;
-          const oppSide = (side + 2) % 4;
-          if (nb.dir === oppSide) {
-            inputs.push(side);
+          if (!nb) continue;
+          const towardUs = (side + 2) % 4;
+          if ((nb.type === 'belt' || nb.type === 'extractor' || nb.type === 'tunnel' || nb.type === 'cutter' || nb.type === 'painter') && nb.dir === towardUs) {
+            connectedDirs.add(side);
           }
         }
       }
 
-      if (inputs.length === 0) {
-        const preferredIn = b.inDir !== undefined && b.inDir !== b.dir ? b.inDir : backDir;
-        inputs.push(preferredIn);
-      }
-      return inputs;
-    }
-
-    function drawBeltArm(context, dir, ts, w, half) {
       context.save();
-      context.rotate((dir * Math.PI) / 2);
-      context.fillStyle = '#dde1e8';
-      context.fillRect(-w / 2, -half - 0.5, w, half + 0.5);
-
-      context.strokeStyle = '#aeb5c2';
-      context.lineWidth = Math.max(1.2, ts * 0.035);
-      context.beginPath();
-      context.moveTo(-w / 2, -half - 0.5);
-      context.lineTo(-w / 2, 0);
-      context.moveTo(w / 2, -half - 0.5);
-      context.lineTo(w / 2, 0);
-      context.stroke();
-      context.restore();
-    }
-
-    function drawBeltChevrons(context, fromDir, toDir, ts, w) {
-      const phase = (performance.now() / 320) % 1;
-      const inVec = DIRS[fromDir];
-      const outVec = DIRS[toDir];
-      const isTurn = (fromDir + 2) % 4 !== toDir;
-
-      context.save();
-      context.strokeStyle = '#7e8694';
-      context.lineWidth = Math.max(1.6, ts * 0.052);
       context.lineCap = 'round';
       context.lineJoin = 'round';
 
-      const steps = 2;
-      for (let i = 0; i < steps; i++) {
-        const t = (i + phase) / steps;
-        let px = 0;
-        let py = 0;
-        let angle = (toDir * Math.PI) / 2;
-
-        if (!isTurn) {
-          px = outVec.dx * ts * (t - 0.5);
-          py = outVec.dy * ts * (t - 0.5);
-        } else if (t < 0.5) {
-          const localT = t * 2;
-          px = inVec.dx * ts * 0.5 * (1 - localT);
-          py = inVec.dy * ts * 0.5 * (1 - localT);
-          angle = (((fromDir + 2) % 4) * Math.PI) / 2;
-        } else {
-          const localT = (t - 0.5) * 2;
-          px = outVec.dx * ts * 0.5 * localT;
-          py = outVec.dy * ts * 0.5 * localT;
-          angle = (toDir * Math.PI) / 2;
-        }
-
-        context.save();
-        context.translate(px, py);
-        context.rotate(angle);
+      // Capa 1: Borde oscuro de la pista
+      context.strokeStyle = '#9aa3b2';
+      context.lineWidth = trackW;
+      connectedDirs.forEach(d => {
         context.beginPath();
-        context.moveTo(-w * 0.24, ts * 0.07);
-        context.lineTo(0, -ts * 0.06);
-        context.lineTo(w * 0.24, ts * 0.07);
+        context.moveTo(cx, cy);
+        context.lineTo(cx + DIRS[d].dx * (ts * 0.5), cy + DIRS[d].dy * (ts * 0.5));
         context.stroke();
-        context.restore();
+      });
+
+      // Capa 2: Superficie clara de la cinta
+      context.strokeStyle = '#dde2ea';
+      context.lineWidth = innerW;
+      connectedDirs.forEach(d => {
+        context.beginPath();
+        context.moveTo(cx, cy);
+        context.lineTo(cx + DIRS[d].dx * (ts * 0.5), cy + DIRS[d].dy * (ts * 0.5));
+        context.stroke();
+      });
+
+      // Galón animado de dirección
+      const phase = ((performance.now() / 1000) * WORLD_CONFIG.beltSpeed * state.simSpeed) % 1;
+      const inD = b.inDir !== undefined ? b.inDir : backDir;
+      const startX = cx + DIRS[inD].dx * (ts * 0.45);
+      const startY = cy + DIRS[inD].dy * (ts * 0.45);
+      const endX = cx + DIRS[b.dir].dx * (ts * 0.45);
+      const endY = cy + DIRS[b.dir].dy * (ts * 0.45);
+
+      let ax, ay, angleDir;
+      if (phase < 0.5) {
+        const t = phase * 2;
+        ax = startX + (cx - startX) * t;
+        ay = startY + (cy - startY) * t;
+        angleDir = (inD + 2) % 4;
+      } else {
+        const t = (phase - 0.5) * 2;
+        ax = cx + (endX - cx) * t;
+        ay = cy + (endY - cy) * t;
+        angleDir = b.dir;
       }
+
+      drawArrowBadge(context, ax, ay, angleDir, '#949eae', ts * 0.16);
       context.restore();
     }
 
-    function drawBuildingSprite(context, b, px, py, ts, alpha = 1, gx = -1, gy = -1) {
+    function drawBuildingSprite(context, b, px, py, ts, alpha = 1, tx = -1, ty = -1) {
       context.save();
       context.globalAlpha = alpha;
 
-      // 1. CINTA TRANSPORTADORA (Con curvas automáticas y fusión en T/cruce)
+      // 1. CINTA TRANSPORTADORA
       if (b.type === 'belt') {
-        const cx = px + ts / 2;
-        const cy = py + ts / 2;
-        const pad = ts * 0.14;
-        const w = ts - pad * 2;
-        const half = ts / 2;
-        const inputs = getBeltConnections(gx, gy, b);
-
-        context.translate(cx, cy);
-
-        // Brazo de salida y brazos de todas las entradas conectadas
-        drawBeltArm(context, b.dir, ts, w, half);
-        for (const inSide of inputs) {
-          drawBeltArm(context, inSide, ts, w, half);
-        }
-
-        // Núcleo central redondeado que une suavemente curvas y fusiones
-        context.fillStyle = '#dde1e8';
-        roundRect(context, -w / 2, -w / 2, w, w, ts * 0.14);
-        context.fill();
-
-        // Galones animados siguiendo cada entrada hacia la salida
-        for (const inSide of inputs) {
-          drawBeltChevrons(context, inSide, b.dir, ts, w);
-        }
-
+        drawBeltTile(context, b, px, py, ts, tx, ty);
         context.restore();
         return;
       }
@@ -1101,40 +1147,34 @@
         context.translate(cx, cy);
         context.rotate((b.dir * Math.PI) / 2);
 
-        const pad = ts * 0.1;
+        const pad = ts * 0.11;
         const s = ts - pad * 2;
 
-        // Sombra suave
-        context.fillStyle = 'rgba(20,24,31,0.12)';
+        context.fillStyle = 'rgba(20,24,31,0.14)';
         roundRect(context, -s / 2, -s / 2 + 2, s, s, ts * 0.18);
         context.fill();
 
-        // Carcasa exterior
         context.fillStyle = '#2b2e33';
         roundRect(context, -s / 2, -s / 2, s, s, ts * 0.18);
         context.fill();
 
-        // Placa interior clara
-        const inner = s * 0.72;
+        const inS = s * 0.72;
         context.fillStyle = '#eef1f6';
-        roundRect(context, -inner / 2, -inner / 2, inner, inner, ts * 0.12);
+        roundRect(context, -inS / 2, -inS / 2, inS, inS, ts * 0.12);
         context.fill();
 
-        // Cabezal taladro giratorio
-        const spin = (performance.now() / 450) % (Math.PI * 2);
+        // Cabezal giratorio de extracción
+        const spin = (performance.now() / 650) * state.simSpeed;
         context.save();
         context.rotate(spin);
-        context.fillStyle = '#4a90e2';
+        context.strokeStyle = '#4a90e2';
+        context.lineWidth = Math.max(2, ts * 0.06);
         context.beginPath();
-        context.arc(0, 0, inner * 0.28, 0, Math.PI * 2);
-        context.fill();
-        context.strokeStyle = '#2b2e33';
-        context.lineWidth = Math.max(1.2, ts * 0.03);
+        context.arc(0, 0, inS * 0.24, 0, Math.PI * 1.45);
         context.stroke();
         context.restore();
 
-        // Flecha de salida frontal
-        drawArrowBadge(context, 0, -s * 0.42, 0, '#10b981', ts * 0.13);
+        drawArrowBadge(context, 0, -s * 0.37, 0, '#22c55e', ts * 0.13);
         context.restore();
         return;
       }
@@ -1143,20 +1183,25 @@
       if (b.type === 'trash') {
         const pad = ts * 0.12;
         const s = ts - pad * 2;
-        context.fillStyle = '#2b2e33';
-        roundRect(context, px + pad, py + pad, s, s, ts * 0.18);
+
+        context.fillStyle = 'rgba(20,24,31,0.14)';
+        roundRect(context, px + pad, py + pad + 2, s, s, ts * 0.16);
         context.fill();
 
-        const inner = s * 0.72;
-        const offset = (ts - inner) / 2;
+        context.fillStyle = '#2b2e33';
+        roundRect(context, px + pad, py + pad, s, s, ts * 0.16);
+        context.fill();
+
+        const inPad = ts * 0.23;
+        const inS = ts - inPad * 2;
         context.fillStyle = '#fee2e2';
-        roundRect(context, px + offset, py + offset, inner, inner, ts * 0.12);
+        roundRect(context, px + inPad, py + inPad, inS, inS, ts * 0.1);
         context.fill();
 
         context.strokeStyle = '#ef4444';
-        context.lineWidth = Math.max(2, ts * 0.06);
+        context.lineWidth = Math.max(2.2, ts * 0.065);
         context.lineCap = 'round';
-        const c = ts * 0.35;
+        const c = ts * 0.34;
         context.beginPath();
         context.moveTo(px + c, py + c);
         context.lineTo(px + ts - c, py + ts - c);
@@ -1167,201 +1212,188 @@
         return;
       }
 
-      // 4. MÁQUINAS DOBLES 1x2 EN PARALELO (CORTADORA Y PINTOR)
+      // 4. TÚNEL SUBTERRÁNEO
+      if (b.type === 'tunnel') {
+        const cx = px + ts / 2;
+        const cy = py + ts / 2;
+        context.translate(cx, cy);
+        context.rotate((b.dir * Math.PI) / 2);
+
+        const pad = ts * 0.12;
+        const s = ts - pad * 2;
+
+        context.fillStyle = 'rgba(20,24,31,0.14)';
+        roundRect(context, -s / 2, -s / 2 + 2, s, s, ts * 0.16);
+        context.fill();
+
+        context.fillStyle = '#2b2e33';
+        roundRect(context, -s / 2, -s / 2, s, s, ts * 0.16);
+        context.fill();
+
+        const inS = s * 0.72;
+        context.fillStyle = '#dde1e8';
+        roundRect(context, -inS / 2, -inS / 2, inS, inS, ts * 0.1);
+        context.fill();
+
+        context.fillStyle = '#334155';
+        roundRect(context, -inS * 0.42, -inS * 0.16, inS * 0.84, inS * 0.34, ts * 0.08);
+        context.fill();
+
+        drawArrowBadge(context, 0, -s * 0.36, 0, '#4a90e2', ts * 0.13);
+        context.restore();
+        return;
+      }
+
+      // 5. MÁQUINAS DOBLES 1x2 EN PARALELO (CORTADORA Y PINTOR)
       if (b.type === 'cutter' || b.type === 'painter') {
-        const rightDir = (b.dir + 1) % 4;
-        const midX = px + ts * 0.5 + DIRS[rightDir].dx * ts * 0.5;
-        const midY = py + ts * 0.5 + DIRS[rightDir].dy * ts * 0.5;
+        const rightOff = getRightSideOffset(b.dir);
+        const midX = px + ts / 2 + (rightOff.dx * ts) / 2;
+        const midY = py + ts / 2 + (rightOff.dy * ts) / 2;
 
         context.translate(midX, midY);
         context.rotate((b.dir * Math.PI) / 2);
 
-        const totalW = ts * 2 - ts * 0.16;
-        const totalH = ts - ts * 0.16;
+        const pad = ts * 0.09;
+        const w = ts * 2 - pad * 2;
+        const h = ts - pad * 2;
 
-        // Sombra
-        context.fillStyle = 'rgba(20,24,31,0.14)';
-        roundRect(context, -totalW / 2, -totalH / 2 + 2.5, totalW, totalH, ts * 0.18);
+        // Sombra suave
+        context.fillStyle = 'rgba(20,24,31,0.15)';
+        roundRect(context, -w / 2, -h / 2 + 2.5, w, h, ts * 0.16);
         context.fill();
 
-        // Chasis 1x2 oscuro
+        // Chasis doble oscuro
         context.fillStyle = '#2b2e33';
-        roundRect(context, -totalW / 2, -totalH / 2, totalW, totalH, ts * 0.18);
+        roundRect(context, -w / 2, -h / 2, w, h, ts * 0.16);
         context.fill();
 
-        // Placa interior clara
-        const padIn = ts * 0.12;
-        const inW = totalW - padIn * 2;
-        const inH = totalH - padIn * 2;
+        // Cámara interior clara
+        const inW = w - ts * 0.18;
+        const inH = h - ts * 0.18;
         context.fillStyle = '#eef1f6';
-        roundRect(context, -inW / 2, -inH / 2, inW, inH, ts * 0.12);
+        roundRect(context, -inW / 2, -inH / 2, inW, inH, ts * 0.11);
         context.fill();
 
-        // Divisor central
+        // Divisor central entre carril izquierdo (-ts/2) y carril derecho (+ts/2)
         context.strokeStyle = '#cbd2df';
-        context.lineWidth = Math.max(1.2, ts * 0.03);
+        context.lineWidth = Math.max(1.5, ts * 0.04);
         context.beginPath();
         context.moveTo(0, -inH / 2);
         context.lineTo(0, inH / 2);
         context.stroke();
 
-        const leftX = -ts * 0.5;
-        const rightX = ts * 0.5;
-
         if (b.type === 'cutter') {
-          // Entrada trasera izquierda y sierra central
-          drawArrowBadge(context, leftX, totalH * 0.42, 0, '#64748b', ts * 0.11);
-          drawArrowBadge(context, leftX, -totalH * 0.42, 0, '#10b981', ts * 0.12);
-          drawArrowBadge(context, rightX, -totalH * 0.42, 0, '#10b981', ts * 0.12);
+          // Entrada trasera izquierda
+          drawArrowBadge(context, -ts * 0.5, h * 0.37, 0, '#94a3b8', ts * 0.12);
+          // Dos salidas paralelas frontales
+          drawArrowBadge(context, -ts * 0.5, -h * 0.37, 0, '#22c55e', ts * 0.13);
+          drawArrowBadge(context, ts * 0.5, -h * 0.37, 0, '#22c55e', ts * 0.13);
 
-          // Iconos de mitades en cada carril
-          drawShapeGraphic(context, 'circle_left', leftX, -ts * 0.02, ts * 0.19);
-          drawShapeGraphic(context, 'circle_right', rightX, -ts * 0.02, ts * 0.19);
-
-          // Sierra naranja central
-          context.fillStyle = '#f97316';
-          roundRect(context, -ts * 0.05, -inH * 0.42, ts * 0.1, inH * 0.84, ts * 0.04);
+          // Sierra central naranja
+          context.fillStyle = '#ff6b35';
+          roundRect(context, -ts * 0.07, -inH * 0.36, ts * 0.14, inH * 0.72, ts * 0.04);
           context.fill();
-        } else {
-          // PINTOR 1x2: Entrada pieza izq. + Entrada tinte der. -> Salida pintada izq.
-          drawArrowBadge(context, leftX, totalH * 0.42, 0, '#64748b', ts * 0.11);
-          drawArrowBadge(context, rightX, totalH * 0.42, 0, '#ef4444', ts * 0.11);
-          drawArrowBadge(context, leftX, -totalH * 0.42, 0, '#10b981', ts * 0.12);
 
-          drawShapeGraphic(context, b.holdingShape || 'circle', leftX, -ts * 0.02, ts * 0.19);
-          drawShapeGraphic(context, b.holdingDye || 'dye_red', rightX, -ts * 0.02, ts * 0.19);
+          // Iconos de mitad izquierda y mitad derecha
+          drawShapeGraphic(context, 'circle_left', -ts * 0.5, 0, ts * 0.17);
+          drawShapeGraphic(context, 'circle_right', ts * 0.5, 0, ts * 0.17);
+        } else if (b.type === 'painter') {
+          // Carril izquierdo: entrada de figura y salida pintada
+          drawArrowBadge(context, -ts * 0.5, h * 0.37, 0, '#94a3b8', ts * 0.12);
+          drawArrowBadge(context, -ts * 0.5, -h * 0.37, 0, '#22c55e', ts * 0.13);
+          drawShapeGraphic(context, b.heldShape || 'circle', -ts * 0.5, 0, ts * 0.17);
 
-          // Tubo de transferencia de tinte hacia el carril izquierdo
-          context.strokeStyle = SHAPES[b.holdingDye || 'dye_red']?.fill || '#ef4444';
-          context.lineWidth = Math.max(2.5, ts * 0.08);
-          context.lineCap = 'round';
-          context.beginPath();
-          context.moveTo(rightX - ts * 0.18, -ts * 0.02);
-          context.lineTo(leftX + ts * 0.18, -ts * 0.02);
-          context.stroke();
+          // Carril derecho: entrada de tinte
+          const dyeColor = b.heldDye ? SHAPES[b.heldDye].color : '#ff5252';
+          drawArrowBadge(context, ts * 0.5, h * 0.37, 0, dyeColor, ts * 0.13);
+          drawShapeGraphic(context, b.heldDye || 'dye_red', ts * 0.5, 0, ts * 0.17);
+
+          // Boquilla de mezcla entre carriles
+          context.fillStyle = dyeColor;
+          roundRect(context, -ts * 0.16, -ts * 0.07, ts * 0.32, ts * 0.14, ts * 0.05);
+          context.fill();
+        }
+
+        // Barra de progreso si está procesando
+        if (b.progress > 0) {
+          context.fillStyle = '#4a90e2';
+          roundRect(context, -inW / 2, inH / 2 - ts * 0.08, inW * Math.min(1, b.progress), ts * 0.08, 2);
+          context.fill();
         }
 
         context.restore();
       }
     }
 
-    function renderIconOnCanvas(iconCanvas, toolId) {
-      const dpr = window.devicePixelRatio || 1;
-      const isDouble = BUILDINGS[toolId]?.isDoubleWidth;
-      const cssW = isDouble ? 66 : 42;
-      const cssH = 42;
-
-      iconCanvas.width = cssW * dpr;
-      iconCanvas.height = cssH * dpr;
-      iconCanvas.style.width = `${cssW}px`;
-      iconCanvas.style.height = `${cssH}px`;
-
-      const ictx = iconCanvas.getContext('2d');
-      ictx.scale(dpr, dpr);
-      ictx.clearRect(0, 0, cssW, cssH);
-
-      const ts = 34;
-      const px = (cssW - (isDouble ? ts * 2 : ts)) / 2;
-      const py = (cssH - ts) / 2;
-      const dummy = createBuildingInstance(toolId, 0);
-      drawBuildingSprite(ictx, dummy, px, py, ts, 1);
-    }
-
-    function initDockUI() {
-      const dock = document.getElementById('buildingDock');
-      dock.innerHTML = '';
-
-      Object.values(BUILDINGS).forEach(def => {
-        const btn = document.createElement('button');
-        btn.id = `toolBtn_${def.id}`;
-        btn.className = `shapez-btn px-3 py-2 rounded-xl border border-slate-200 bg-white flex flex-col items-center gap-1.5 min-w-[78px] ${state.selectedTool === def.id ? 'active' : ''}`;
-        btn.title = def.desc;
-
-        const iconCanvas = document.createElement('canvas');
-        renderIconOnCanvas(iconCanvas, def.id);
-
-        const labelRow = document.createElement('div');
-        labelRow.className = 'flex items-center gap-1.5 text-xs font-bold text-[#2b2e33]';
-        labelRow.innerHTML = `<span>${def.name}</span><kbd class="px-1.5 py-0.2 text-[10px] bg-slate-100 border border-slate-300 rounded text-slate-500">${def.key}</kbd>`;
-
-        btn.appendChild(iconCanvas);
-        btn.appendChild(labelRow);
-        btn.addEventListener('click', () => selectTool(def.id));
-        dock.appendChild(btn);
-      });
-    }
-
-    // =========================================================================
-    // 8. RENDERIZADO DEL MUNDO, HUB, MINIMAPA Y HUD
-    // =========================================================================
     function drawHub(ts) {
       const hx = WORLD_CONFIG.hubX * ts;
       const hy = WORLD_CONFIG.hubY * ts;
       const size = ts * 2;
-      const pad = ts * 0.08;
+      const pad = ts * 0.06;
 
       ctx.save();
-      ctx.fillStyle = 'rgba(20, 24, 31, 0.16)';
-      roundRect(ctx, hx + pad, hy + pad + 3, size - pad * 2, size - pad * 2, ts * 0.24);
+      // Sombra del Hub
+      ctx.fillStyle = 'rgba(20, 24, 31, 0.18)';
+      roundRect(ctx, hx + pad, hy + pad + 4, size - pad * 2, size - pad * 2, ts * 0.24);
       ctx.fill();
 
+      // Cuerpo principal oscuro estilo shapez.io
       ctx.fillStyle = '#2b2e33';
-      ctx.strokeStyle = '#1b1d21';
-      ctx.lineWidth = Math.max(2, ts * 0.05);
       roundRect(ctx, hx + pad, hy + pad, size - pad * 2, size - pad * 2, ts * 0.24);
       ctx.fill();
-      ctx.stroke();
 
-      const innerPad = ts * 0.22;
+      // Panel interior claro
+      const inPad = ts * 0.22;
       ctx.fillStyle = '#ffffff';
-      roundRect(ctx, hx + innerPad, hy + innerPad, size - innerPad * 2, size - innerPad * 2, ts * 0.16);
+      roundRect(ctx, hx + inPad, hy + inPad, size - inPad * 2, size - inPad * 2, ts * 0.16);
       ctx.fill();
 
-      const current = getCurrentLevelTarget();
+      const target = getCurrentLevelTarget();
       const cx = hx + size / 2;
       const cy = hy + size / 2;
 
-      if (ts >= 22) {
-        ctx.fillStyle = '#2b2e33';
-        ctx.font = `800 ${Math.max(10, Math.round(ts * 0.23))}px Barlow, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('shape.', cx, hy + innerPad + ts * 0.2);
+      // Figura objetivo en el centro del Hub
+      drawShapeGraphic(ctx, target.shape, cx, cy - ts * 0.12, ts * 0.32);
 
-        drawShapeGraphic(ctx, current.target, cx, cy + ts * 0.04, ts * 0.34);
+      // Contador numérico debajo de la figura
+      ctx.fillStyle = '#2b2e33';
+      ctx.font = `800 ${Math.max(10, Math.round(ts * 0.24))}px Barlow, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${state.delivered}/${target.count}`, cx, cy + ts * 0.36);
 
-        ctx.fillStyle = '#4a90e2';
-        ctx.font = `800 ${Math.max(10, Math.round(ts * 0.24))}px Barlow, sans-serif`;
-        ctx.fillText(`${state.delivered}/${current.count}`, cx, hy + size - innerPad - ts * 0.18);
-      }
+      // Etiqueta superior "shape."
+      ctx.fillStyle = '#8d96a5';
+      ctx.font = `800 ${Math.max(8, Math.round(ts * 0.16))}px Barlow, sans-serif`;
+      ctx.fillText('shape.', cx, hy + inPad + ts * 0.13);
 
       ctx.restore();
     }
 
-    function renderWorld() {
-      const dpr = window.devicePixelRatio || 1;
-      const width = canvas.width / dpr;
-      const height = canvas.height / dpr;
+    function render() {
+      const w = canvas.width;
+      const h = canvas.height;
       const ts = WORLD_CONFIG.baseTileSize * state.camera.zoom;
 
+      ctx.clearRect(0, 0, w, h);
+
+      // Límites visibles en coordenadas de casillas (Frustum Culling)
+      const halfW = w / 2 / state.camera.zoom;
+      const halfH = h / 2 / state.camera.zoom;
+      const startX = Math.max(0, Math.floor((state.camera.x - halfW) / WORLD_CONFIG.baseTileSize) - 1);
+      const endX = Math.min(WORLD_CONFIG.gridSize - 1, Math.ceil((state.camera.x + halfW) / WORLD_CONFIG.baseTileSize) + 1);
+      const startY = Math.max(0, Math.floor((state.camera.y - halfH) / WORLD_CONFIG.baseTileSize) - 1);
+      const endY = Math.min(WORLD_CONFIG.gridSize - 1, Math.ceil((state.camera.y + halfH) / WORLD_CONFIG.baseTileSize) + 1);
+
       ctx.save();
-      ctx.scale(dpr, dpr);
+      ctx.translate(w / 2 - state.camera.x * state.camera.zoom, h / 2 - state.camera.y * state.camera.zoom);
+
+      // 1. Fondo del mundo y cuadrícula estilo shapez.io
       ctx.fillStyle = '#f4f5f7';
-      ctx.fillRect(0, 0, width, height);
+      ctx.fillRect(startX * ts, startY * ts, (endX - startX + 1) * ts, (endY - startY + 1) * ts);
 
-      const camLeft = state.camera.x * state.camera.zoom - width / 2;
-      const camTop = state.camera.y * state.camera.zoom - height / 2;
-
-      ctx.translate(-camLeft, -camTop);
-
-      const startX = Math.max(0, Math.floor(camLeft / ts) - 1);
-      const endX = Math.min(WORLD_CONFIG.gridSize - 1, Math.ceil((camLeft + width) / ts) + 1);
-      const startY = Math.max(0, Math.floor(camTop / ts) - 1);
-      const endY = Math.min(WORLD_CONFIG.gridSize - 1, Math.ceil((camTop + height) / ts) + 1);
-
-      // Líneas de cuadrícula (Frustum Culling)
-      if (ts >= 12) {
-        ctx.strokeStyle = '#e3e6ea';
+      if (ts >= 14) {
+        ctx.strokeStyle = '#e5e8ee';
         ctx.lineWidth = 1;
         ctx.beginPath();
         for (let x = startX; x <= endX + 1; x++) {
@@ -1376,36 +1408,37 @@
       }
 
       // Líneas de chunk cada 8 casillas
-      ctx.strokeStyle = '#d3d8e0';
-      ctx.lineWidth = ts >= 12 ? 1.5 : 1;
+      ctx.strokeStyle = '#d4d9e2';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      const chunkStartX = Math.floor(startX / WORLD_CONFIG.chunkSize) * WORLD_CONFIG.chunkSize;
-      const chunkStartY = Math.floor(startY / WORLD_CONFIG.chunkSize) * WORLD_CONFIG.chunkSize;
-      for (let x = chunkStartX; x <= endX + 1; x += WORLD_CONFIG.chunkSize) {
-        ctx.moveTo(x * ts, startY * ts);
-        ctx.lineTo(x * ts, (endY + 1) * ts);
+      for (let x = startX; x <= endX + 1; x++) {
+        if (x % WORLD_CONFIG.chunkSize === 0) {
+          ctx.moveTo(x * ts, startY * ts);
+          ctx.lineTo(x * ts, (endY + 1) * ts);
+        }
       }
-      for (let y = chunkStartY; y <= endY + 1; y += WORLD_CONFIG.chunkSize) {
-        ctx.moveTo(startX * ts, y * ts);
-        ctx.lineTo((endX + 1) * ts, y * ts);
+      for (let y = startY; y <= endY + 1; y++) {
+        if (y % WORLD_CONFIG.chunkSize === 0) {
+          ctx.moveTo(startX * ts, y * ts);
+          ctx.lineTo((endX + 1) * ts, y * ts);
+        }
       }
       ctx.stroke();
 
-      // Yacimientos de recursos
+      // 2. Yacimientos en el suelo
       for (let y = startY; y <= endY; y++) {
         for (let x = startX; x <= endX; x++) {
           const res = state.grid[y][x].resource;
           if (!res) continue;
-          const shapeDef = SHAPES[res];
-          ctx.fillStyle = shapeDef ? `${shapeDef.fill}28` : '#dfe3ea';
+          ctx.fillStyle = '#e7ebf1';
           ctx.fillRect(x * ts + 1, y * ts + 1, ts - 2, ts - 2);
-          if (ts >= 14) {
-            drawShapeGraphic(ctx, res, (x + 0.5) * ts, (y + 0.5) * ts, ts * 0.3);
+          if (ts >= 12) {
+            drawShapeGraphic(ctx, res, (x + 0.5) * ts, (y + 0.5) * ts, ts * 0.28);
           }
         }
       }
 
-      // Cintas primero, luego máquinas encima
+      // 3. Cintas transportadoras
       for (let y = startY; y <= endY; y++) {
         for (let x = startX; x <= endX; x++) {
           const b = state.grid[y][x].building;
@@ -1415,201 +1448,404 @@
         }
       }
 
-      // Piezas transportadas sobre cintas
+      // 4. Piezas en movimiento sobre las cintas
       for (let i = 0; i < state.items.length; i++) {
         const it = state.items[i];
-        if (it.x < startX - 1 || it.x > endX + 1 || it.y < startY - 1 || it.y > endY + 1) continue;
-        const fromVec = DIRS[it.fromDir] || { dx: 0, dy: 0 };
-        const toVec = DIRS[it.toDir] || { dx: 0, dy: 0 };
-        const p = it.progress;
+        const tx = Math.round(it.x);
+        const ty = Math.round(it.y);
+        if (tx < startX || tx > endX || ty < startY || ty > endY) continue;
 
-        let offsetX = 0;
-        let offsetY = 0;
-        if (p < 0.5) {
-          const t = p * 2;
-          offsetX = -fromVec.dx * 0.5 * (1 - t);
-          offsetY = -fromVec.dy * 0.5 * (1 - t);
+        const b = state.grid[ty]?.[tx]?.building;
+        if (!b || b.type !== 'belt') continue;
+
+        const cx = (tx + 0.5) * ts;
+        const cy = (ty + 0.5) * ts;
+        const inD = it.fromDir !== undefined ? it.fromDir : (b.dir + 2) % 4;
+        const sx = cx + DIRS[inD].dx * (ts * 0.5);
+        const sy = cy + DIRS[inD].dy * (ts * 0.5);
+        const ex = cx + DIRS[b.dir].dx * (ts * 0.5);
+        const ey = cy + DIRS[b.dir].dy * (ts * 0.5);
+
+        let ix, iy;
+        if (it.progress < 0.5) {
+          const t = it.progress * 2;
+          ix = sx + (cx - sx) * t;
+          iy = sy + (cy - sy) * t;
         } else {
-          const t = (p - 0.5) * 2;
-          offsetX = toVec.dx * 0.5 * t;
-          offsetY = toVec.dy * 0.5 * t;
+          const t = (it.progress - 0.5) * 2;
+          ix = cx + (ex - cx) * t;
+          iy = cy + (ey - cy) * t;
         }
 
-        const ix = (it.x + 0.5 + offsetX) * ts;
-        const iy = (it.y + 0.5 + offsetY) * ts;
         drawShapeGraphic(ctx, it.shape, ix, iy, ts * 0.25);
       }
 
-      // Máquinas (Extractor, Cortadora, Pintor, Papelera)
+      // 5. Máquinas (Extractor, Cortadora, Pintor, Papelera, Túnel)
       for (let y = startY; y <= endY; y++) {
         for (let x = startX; x <= endX; x++) {
           const b = state.grid[y][x].building;
           if (b && b.type !== 'belt' && !b.isSecondary) {
-            drawBuildingSprite(ctx, b, x * ts, y * ts, ts, 1);
+            drawBuildingSprite(ctx, b, x * ts, y * ts, ts, 1, x, y);
+            if (b.type === 'tunnel') {
+              const exitPos = findTunnelExit(x, y, b.dir);
+              if (exitPos) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(74, 144, 226, 0.55)';
+                ctx.lineWidth = Math.max(2, ts * 0.06);
+                ctx.setLineDash([ts * 0.16, ts * 0.14]);
+                ctx.beginPath();
+                ctx.moveTo((x + 0.5) * ts, (y + 0.5) * ts);
+                ctx.lineTo((exitPos.x + 0.5) * ts, (exitPos.y + 0.5) * ts);
+                ctx.stroke();
+                ctx.restore();
+              }
+            }
           }
         }
       }
 
-      // Hub Central 2x2
+      // 6. Hub Central 2x2
       drawHub(ts);
 
-      // Vista previa (fantasma) de colocación bajo el cursor
+      // 7. Recuadro de selección masiva para borrado (clic derecho + arrastrar)
+      if (state.mouse.isRightDown && state.mouse.selectStart && state.mouse.selectEnd) {
+        const minX = Math.min(state.mouse.selectStart.x, state.mouse.selectEnd.x);
+        const maxX = Math.max(state.mouse.selectStart.x, state.mouse.selectEnd.x);
+        const minY = Math.min(state.mouse.selectStart.y, state.mouse.selectEnd.y);
+        const maxY = Math.max(state.mouse.selectStart.y, state.mouse.selectEnd.y);
+
+        const rx = minX * ts;
+        const ry = minY * ts;
+        const rw = (maxX - minX + 1) * ts;
+        const rh = (maxY - minY + 1) * ts;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.18)';
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 2;
+        roundRect(ctx, rx + 1, ry + 1, rw - 2, rh - 2, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        const cols = maxX - minX + 1;
+        const rows = maxY - minY + 1;
+        ctx.fillStyle = '#ef4444';
+        ctx.font = '700 12px Barlow, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(`Borrar ${cols}×${rows}`, rx + 4, ry - 4);
+        ctx.restore();
+      }
+
+      // 8. Vista previa (fantasma) de colocación bajo el cursor
       const tx = state.mouse.tileX;
       const ty = state.mouse.tileY;
-      if (inBounds(tx, ty) && !isHubTile(tx, ty) && !state.mouse.isPanning) {
+      if (inBounds(tx, ty) && !isHubTile(tx, ty) && !state.mouse.isPanning && !state.mouse.isRightDown) {
         const ghost = createBuildingInstance(state.selectedTool, state.rotation);
-        drawBuildingSprite(ctx, ghost, tx * ts, ty * ts, ts, 0.58, tx, ty);
+        drawBuildingSprite(ctx, ghost, tx * ts, ty * ts, ts, 0.56, tx, ty);
       }
 
       ctx.restore();
     }
 
-    function updateMinimap() {
-      const N = WORLD_CONFIG.gridSize;
-      if (state.minimapDirty) {
-        minimapBufCtx.fillStyle = '#f4f5f7';
-        minimapBufCtx.fillRect(0, 0, N, N);
-
-        for (let y = 0; y < N; y++) {
-          for (let x = 0; x < N; x++) {
-            const cell = state.grid[y][x];
-            if (cell.resource && SHAPES[cell.resource]) {
-              minimapBufCtx.fillStyle = SHAPES[cell.resource].fill;
-              minimapBufCtx.fillRect(x, y, 1, 1);
-            }
-            if (cell.building) {
-              minimapBufCtx.fillStyle = cell.building.type === 'belt' ? '#64748b' : '#1e293b';
-              minimapBufCtx.fillRect(x, y, 1, 1);
-            }
-          }
-        }
-        minimapBufCtx.fillStyle = '#2563eb';
-        minimapBufCtx.fillRect(WORLD_CONFIG.hubX - 1, WORLD_CONFIG.hubY - 1, 4, 4);
-        state.minimapDirty = false;
-      }
-
+    // =========================================================================
+    // 7. MINIMAPA TÁCTICO INTERACTIVO
+    // =========================================================================
+    function renderMinimap() {
       const mw = minimapCanvas.width;
       const mh = minimapCanvas.height;
-      minimapCtx.clearRect(0, 0, mw, mh);
-      minimapCtx.imageSmoothingEnabled = false;
-      minimapCtx.drawImage(minimapBuffer, 0, 0, mw, mh);
+      const N = WORLD_CONFIG.gridSize;
+      const scale = mw / N;
 
-      const dpr = window.devicePixelRatio || 1;
-      const viewW = (canvas.width / dpr) / (WORLD_CONFIG.baseTileSize * state.camera.zoom);
-      const viewH = (canvas.height / dpr) / (WORLD_CONFIG.baseTileSize * state.camera.zoom);
-      const centerTileX = state.camera.x / WORLD_CONFIG.baseTileSize;
-      const centerTileY = state.camera.y / WORLD_CONFIG.baseTileSize;
+      minimapCtx.fillStyle = '#f1f3f6';
+      minimapCtx.fillRect(0, 0, mw, mh);
 
-      const scaleX = mw / N;
-      const scaleY = mh / N;
-      minimapCtx.strokeStyle = '#2563eb';
-      minimapCtx.lineWidth = 1.5;
-      minimapCtx.strokeRect(
-        (centerTileX - viewW / 2) * scaleX,
-        (centerTileY - viewH / 2) * scaleY,
-        viewW * scaleX,
-        viewH * scaleY
-      );
-    }
-
-    let lastRenderedTarget = null;
-    function updateHUD() {
-      const current = getCurrentLevelTarget();
-      document.getElementById('hudLevel').textContent = state.levelIndex + 1;
-      document.getElementById('hudTargetName').textContent = current.label;
-      document.getElementById('hudDelivered').textContent = state.delivered;
-      document.getElementById('hudRequired').textContent = current.count;
-
-      const pct = Math.min(100, (state.delivered / current.count) * 100);
-      document.getElementById('hudProgressBar').style.width = `${pct}%`;
-
-      const now = performance.now();
-      state.deliveryTimestamps = state.deliveryTimestamps.filter(t => now - t <= 20000);
-      const rate = (state.deliveryTimestamps.length * 3).toFixed(1);
-      document.getElementById('hudRate').textContent = `${rate}/m`;
-
-      const cx = Math.round(state.camera.x / WORLD_CONFIG.baseTileSize);
-      const cy = Math.round(state.camera.y / WORLD_CONFIG.baseTileSize);
-      document.getElementById('hudCoords').textContent = `X: ${cx}, Y: ${cy}`;
-      document.getElementById('hudZoom').textContent = `${Math.round(state.camera.zoom * 100)}%`;
-
-      if (lastRenderedTarget !== current.target) {
-        lastRenderedTarget = current.target;
-        const preview = document.getElementById('targetPreviewCanvas');
-        const pCtx = preview.getContext('2d');
-        pCtx.clearRect(0, 0, preview.width, preview.height);
-        drawShapeGraphic(pCtx, current.target, 18, 18, 12);
+      for (let y = 0; y < N; y += 2) {
+        for (let x = 0; x < N; x += 2) {
+          const cell = state.grid[y][x];
+          if (cell.building) {
+            minimapCtx.fillStyle = cell.building.type === 'belt' ? '#64748b' : '#2563eb';
+            minimapCtx.fillRect(x * scale, y * scale, Math.max(1.5, scale * 2), Math.max(1.5, scale * 2));
+          } else if (cell.resource) {
+            minimapCtx.fillStyle = SHAPES[cell.resource]?.color || '#94a3b8';
+            minimapCtx.fillRect(x * scale, y * scale, Math.max(1.5, scale * 2), Math.max(1.5, scale * 2));
+          }
+        }
       }
+
+      // Hub central
+      minimapCtx.fillStyle = '#2b2e33';
+      minimapCtx.fillRect(WORLD_CONFIG.hubX * scale - 1.5, WORLD_CONFIG.hubY * scale - 1.5, 4.5, 4.5);
+
+      // Rectángulo de cámara actual
+      const viewW = (canvas.width / state.camera.zoom / WORLD_CONFIG.baseTileSize) * scale;
+      const viewH = (canvas.height / state.camera.zoom / WORLD_CONFIG.baseTileSize) * scale;
+      const viewX = (state.camera.x / WORLD_CONFIG.baseTileSize) * scale - viewW / 2;
+      const viewY = (state.camera.y / WORLD_CONFIG.baseTileSize) * scale - viewH / 2;
+
+      minimapCtx.strokeStyle = '#ef4444';
+      minimapCtx.lineWidth = 1.4;
+      minimapCtx.strokeRect(viewX, viewY, viewW, viewH);
+    }
+
+    function moveCameraFromMinimap(clientX, clientY) {
+      const rect = minimapCanvas.getBoundingClientRect();
+      const nx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const ny = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+      state.camera.x = nx * WORLD_CONFIG.gridSize * WORLD_CONFIG.baseTileSize;
+      state.camera.y = ny * WORLD_CONFIG.gridSize * WORLD_CONFIG.baseTileSize;
     }
 
     // =========================================================================
-    // 9. CONTROLES DE INTERFAZ, RATÓN Y TECLADO
+    // 8. INTERFAZ (HUD, DOCK HD, TUTORIALES Y VELOCIDAD)
     // =========================================================================
-    let toastTimeout = null;
-    function showToast(msg) {
-      const box = document.getElementById('toastBox');
-      const text = document.getElementById('toastText');
-      text.textContent = msg;
-      box.style.opacity = '1';
-      clearTimeout(toastTimeout);
-      toastTimeout = setTimeout(() => {
-        box.style.opacity = '0';
-      }, 2200);
+    function buildToolbarUI() {
+      const dock = document.getElementById('toolbarDock');
+      dock.innerHTML = '';
+
+      Object.values(BUILDINGS).forEach(b => {
+        const btn = document.createElement('button');
+        btn.id = `toolBtn_${b.id}`;
+        btn.className = `tool-card flex flex-col items-center justify-between px-3 py-2 rounded-xl border-2 border-slate-200 bg-slate-50/90 min-w-[74px] cursor-pointer`;
+        btn.title = `${b.name} (${b.key}): ${b.desc}`;
+
+        const iconWrap = document.createElement('div');
+        iconWrap.className = 'h-10 flex items-center justify-center';
+
+        const iconCanvas = document.createElement('canvas');
+        const logicalW = b.width === 2 ? 68 : 40;
+        const logicalH = 40;
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        iconCanvas.width = logicalW * dpr;
+        iconCanvas.height = logicalH * dpr;
+        iconCanvas.style.width = `${logicalW}px`;
+        iconCanvas.style.height = `${logicalH}px`;
+
+        const ictx = iconCanvas.getContext('2d');
+        ictx.scale(dpr, dpr);
+        const previewB = createBuildingInstance(b.id, 0);
+        if (b.width === 2) {
+          drawBuildingSprite(ictx, previewB, 4, 4, 30, 1);
+        } else {
+          drawBuildingSprite(ictx, previewB, 4, 4, 32, 1);
+        }
+
+        iconWrap.appendChild(iconCanvas);
+
+        const labelRow = document.createElement('div');
+        labelRow.className = 'flex items-center gap-1 mt-1';
+        labelRow.innerHTML = `
+          <span class="px-1.5 py-0.2 rounded bg-slate-200 text-[10px] font-extrabold text-slate-700">${b.key}</span>
+          <span class="text-xs font-bold text-[#2b2e33]">${b.name}</span>
+        `;
+
+        btn.appendChild(iconWrap);
+        btn.appendChild(labelRow);
+        btn.addEventListener('click', () => selectTool(b.id));
+        dock.appendChild(btn);
+      });
+
+      selectTool(state.selectedTool);
     }
 
     function selectTool(toolId) {
       if (!BUILDINGS[toolId]) return;
       state.selectedTool = toolId;
-      document.querySelectorAll('#buildingDock button').forEach(btn => {
-        btn.classList.toggle('active', btn.id === `toolBtn_${toolId}`);
+      Object.keys(BUILDINGS).forEach(id => {
+        const el = document.getElementById(`toolBtn_${id}`);
+        if (el) el.classList.toggle('active', id === toolId);
       });
-      document.getElementById('toolHintBar').innerHTML =
-        `<strong>${BUILDINGS[toolId].name}:</strong> ${BUILDINGS[toolId].desc} • <strong class="text-slate-800">R</strong> Rotar`;
+    }
+
+    function setSimSpeed(speed) {
+      state.simSpeed = speed;
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        const s = Number(btn.dataset.speed);
+        btn.classList.toggle('active', s === speed);
+        btn.classList.toggle('text-slate-600', s !== speed);
+      });
+      saveGame();
+    }
+
+    function checkTutorialForCurrentLevel() {
+      const target = getCurrentLevelTarget();
+      if (target.tutorialId && !state.seenTutorials[target.tutorialId]) {
+        showTutorial(target.tutorialId);
+      }
+    }
+
+    function showTutorial(tutId) {
+      const tut = TUTORIALS[tutId];
+      if (!tut) return;
+      state.activeTutorial = tutId;
+      document.getElementById('tutorialTag').textContent = tut.tag;
+      document.getElementById('tutorialTitle').textContent = tut.title;
+      document.getElementById('tutorialBody').textContent = tut.body;
+      document.getElementById('tutorialCard').classList.remove('hidden');
+    }
+
+    function dismissTutorial() {
+      if (state.activeTutorial) {
+        state.seenTutorials[state.activeTutorial] = true;
+        state.activeTutorial = null;
+        saveGame();
+      }
+      document.getElementById('tutorialCard').classList.add('hidden');
+    }
+
+    function updateHudUI() {
+      const target = getCurrentLevelTarget();
+      const shapeDef = SHAPES[target.shape];
+
+      document.getElementById('hudLevelBadge').textContent = `NIVEL ${target.level}`;
+      document.getElementById('hudTargetName').textContent = shapeDef ? shapeDef.name : target.shape;
+      document.getElementById('hudDelivered').textContent = state.delivered;
+      document.getElementById('hudRequired').textContent = target.count;
+
+      const pct = Math.min(100, Math.round((state.delivered / target.count) * 100));
+      document.getElementById('hudProgressBar').style.width = `${pct}%`;
+
+      // Dibujar figura objetivo en el HUD superior izquierdo
+      const tCanvas = document.getElementById('targetShapeCanvas');
+      const tctx = tCanvas.getContext('2d');
+      tctx.clearRect(0, 0, tCanvas.width, tCanvas.height);
+      drawShapeGraphic(tctx, target.shape, 48, 48, 34);
+
+      // Calcular items/min en los últimos 30 segundos
+      const now = performance.now();
+      state.deliveryTimestamps = state.deliveryTimestamps.filter(ts => now - ts <= 30000);
+      const ratePerMin = (state.deliveryTimestamps.length * 2).toFixed(1);
+      document.getElementById('hudThroughput').textContent = `${ratePerMin} / min`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.style.opacity = '1';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.style.opacity = '0';
+      }, 2400);
     }
 
     function centerOnHub() {
       state.camera.x = (WORLD_CONFIG.hubX + 1) * WORLD_CONFIG.baseTileSize;
       state.camera.y = (WORLD_CONFIG.hubY + 1) * WORLD_CONFIG.baseTileSize;
+      state.camera.zoom = 1.0;
     }
 
-    function updateMouseTile(clientX, clientY) {
-      const rect = canvas.getBoundingClientRect();
-      state.mouse.screenX = clientX - rect.left;
-      state.mouse.screenY = clientY - rect.top;
+    // =========================================================================
+    // 9. GUARDADO Y CARGA EN LOCALSTORAGE
+    // =========================================================================
+    function saveGame() {
+      try {
+        const buildingsData = [];
+        const N = WORLD_CONFIG.gridSize;
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            const b = state.grid[y][x].building;
+            if (b && !b.isSecondary) {
+              buildingsData.push({ x, y, type: b.type, dir: b.dir });
+            }
+          }
+        }
+        const payload = {
+          levelIndex: state.levelIndex,
+          delivered: state.delivered,
+          simSpeed: state.simSpeed,
+          seenTutorials: state.seenTutorials,
+          buildings: buildingsData
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        // Ignorar si localStorage está restringido
+      }
+    }
 
-      const worldX = state.camera.x + (state.mouse.screenX - rect.width / 2) / state.camera.zoom;
-      const worldY = state.camera.y + (state.mouse.screenY - rect.height / 2) / state.camera.zoom;
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (typeof data.levelIndex === 'number') state.levelIndex = data.levelIndex;
+        if (typeof data.delivered === 'number') state.delivered = data.delivered;
+        if (typeof data.simSpeed === 'number') setSimSpeed(data.simSpeed);
+        if (data.seenTutorials) state.seenTutorials = data.seenTutorials;
+
+        if (Array.isArray(data.buildings)) {
+          data.buildings.forEach(item => {
+            if (!inBounds(item.x, item.y) || isHubTile(item.x, item.y)) return;
+            const def = BUILDINGS[item.type];
+            if (!def) return;
+            const mainB = createBuildingInstance(item.type, item.dir);
+            state.grid[item.y][item.x].building = mainB;
+            if (def.width === 2) {
+              const rOff = getRightSideOffset(item.dir);
+              const sx = item.x + rOff.dx;
+              const sy = item.y + rOff.dy;
+              if (inBounds(sx, sy) && !isHubTile(sx, sy)) {
+                const secB = createBuildingInstance(item.type, item.dir);
+                secB.isSecondary = true;
+                secB.mainX = item.x;
+                secB.mainY = item.y;
+                state.grid[sy][sx].building = secB;
+              }
+            }
+          });
+
+          // Recalcular curvas y fusiones de todas las cintas cargadas
+          data.buildings.forEach(item => {
+            if (item.type === 'belt') updateBeltConnectionsAt(item.x, item.y);
+          });
+        }
+      } catch (e) {
+        // Continuar con partida nueva si hay error
+      }
+    }
+
+    // =========================================================================
+    // 10. EVENTOS DE ENTRADA (RATÓN, TECLADO Y BUCLE PRINCIPAL)
+    // =========================================================================
+    function updateMouseTile(clientX, clientY) {
+      state.mouse.screenX = clientX;
+      state.mouse.screenY = clientY;
+      const worldX = (clientX - canvas.width / 2) / state.camera.zoom + state.camera.x;
+      const worldY = (clientY - canvas.height / 2) / state.camera.zoom + state.camera.y;
       state.mouse.tileX = Math.floor(worldX / WORLD_CONFIG.baseTileSize);
       state.mouse.tileY = Math.floor(worldY / WORLD_CONFIG.baseTileSize);
+
+      if (inBounds(state.mouse.tileX, state.mouse.tileY)) {
+        document.getElementById('hudCoords').textContent = `${state.mouse.tileX}, ${state.mouse.tileY}`;
+      }
     }
 
-    function resizeCanvas() {
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
-    }
-
-    function setupEvents() {
-      window.addEventListener('resize', resizeCanvas);
+    function bindEvents() {
+      window.addEventListener('resize', () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      });
 
       canvas.addEventListener('contextmenu', e => e.preventDefault());
 
       canvas.addEventListener('mousedown', e => {
         updateMouseTile(e.clientX, e.clientY);
+
         if (e.button === 1 || (e.button === 0 && state.keys[' '])) {
           state.mouse.isPanning = true;
           state.mouse.panStartX = e.clientX;
           state.mouse.panStartY = e.clientY;
           return;
         }
+
         if (e.button === 0) {
           state.mouse.isLeftDown = true;
           state.mouse.lastDragTile = { x: state.mouse.tileX, y: state.mouse.tileY };
           placeBuildingAt(state.mouse.tileX, state.mouse.tileY, null);
         } else if (e.button === 2) {
-          if (removeBuildingAt(state.mouse.tileX, state.mouse.tileY)) {
-            saveGame();
-          }
+          state.mouse.isRightDown = true;
+          state.mouse.selectStart = { x: state.mouse.tileX, y: state.mouse.tileY };
+          state.mouse.selectEnd = { x: state.mouse.tileX, y: state.mouse.tileY };
         }
       });
 
@@ -1628,14 +1864,41 @@
         const prevY = state.mouse.tileY;
         updateMouseTile(e.clientX, e.clientY);
 
+        if (state.mouse.isRightDown) {
+          state.mouse.selectEnd = { x: state.mouse.tileX, y: state.mouse.tileY };
+        }
+
         if (state.mouse.isLeftDown && (state.mouse.tileX !== prevX || state.mouse.tileY !== prevY)) {
           placeBuildingAt(state.mouse.tileX, state.mouse.tileY, state.mouse.lastDragTile);
           state.mouse.lastDragTile = { x: state.mouse.tileX, y: state.mouse.tileY };
         }
       });
 
-      window.addEventListener('mouseup', () => {
+      window.addEventListener('mouseup', e => {
+        if (e.button === 2 && state.mouse.isRightDown && state.mouse.selectStart && state.mouse.selectEnd) {
+          const minX = Math.min(state.mouse.selectStart.x, state.mouse.selectEnd.x);
+          const maxX = Math.max(state.mouse.selectStart.x, state.mouse.selectEnd.x);
+          const minY = Math.min(state.mouse.selectStart.y, state.mouse.selectEnd.y);
+          const maxY = Math.max(state.mouse.selectStart.y, state.mouse.selectEnd.y);
+
+          let removedCount = 0;
+          for (let y = minY; y <= maxY; y++) {
+            for (let x = minX; x <= maxX; x++) {
+              if (removeBuildingAt(x, y)) removedCount++;
+            }
+          }
+          if (removedCount > 0) {
+            saveGame();
+            if (removedCount > 1) {
+              showToast(`${removedCount} estructuras eliminadas`);
+            }
+          }
+        }
+
         state.mouse.isLeftDown = false;
+        state.mouse.isRightDown = false;
+        state.mouse.selectStart = null;
+        state.mouse.selectEnd = null;
         state.mouse.isPanning = false;
         state.mouse.lastDragTile = null;
       });
@@ -1643,7 +1906,21 @@
       canvas.addEventListener('wheel', e => {
         e.preventDefault();
         const factor = e.deltaY < 0 ? 1.12 : 0.89;
-        state.camera.zoom = Math.max(0.24, Math.min(2.2, state.camera.zoom * factor));
+        const newZoom = Math.max(0.25, Math.min(2.2, state.camera.zoom * factor));
+
+        // Zoom centrado en la posición del cursor
+        const wxBefore = (e.clientX - canvas.width / 2) / state.camera.zoom + state.camera.x;
+        const wyBefore = (e.clientY - canvas.height / 2) / state.camera.zoom + state.camera.y;
+
+        state.camera.zoom = newZoom;
+
+        const wxAfter = (e.clientX - canvas.width / 2) / state.camera.zoom + state.camera.x;
+        const wyAfter = (e.clientY - canvas.height / 2) / state.camera.zoom + state.camera.y;
+
+        state.camera.x += wxBefore - wxAfter;
+        state.camera.y += wyBefore - wyAfter;
+
+        document.getElementById('hudZoom').textContent = `${Math.round(state.camera.zoom * 100)}%`;
       }, { passive: false });
 
       window.addEventListener('keydown', e => {
@@ -1659,6 +1936,7 @@
         else if (key === '3') selectTool('cutter');
         else if (key === '4') selectTool('painter');
         else if (key === '5') selectTool('trash');
+        else if (key === '6') selectTool('tunnel');
       });
 
       window.addEventListener('keyup', e => {
@@ -1666,53 +1944,52 @@
       });
 
       // Minimapa interactivo
-      function jumpFromMinimap(e) {
-        const rect = minimapCanvas.getBoundingClientRect();
-        const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-        const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-        state.camera.x = nx * WORLD_CONFIG.gridSize * WORLD_CONFIG.baseTileSize;
-        state.camera.y = ny * WORLD_CONFIG.gridSize * WORLD_CONFIG.baseTileSize;
-      }
-
-      let minimapDragging = false;
       minimapCanvas.addEventListener('mousedown', e => {
-        minimapDragging = true;
-        jumpFromMinimap(e);
+        state.minimapDragging = true;
+        moveCameraFromMinimap(e.clientX, e.clientY);
       });
       window.addEventListener('mousemove', e => {
-        if (minimapDragging) jumpFromMinimap(e);
+        if (state.minimapDragging) moveCameraFromMinimap(e.clientX, e.clientY);
       });
       window.addEventListener('mouseup', () => {
-        minimapDragging = false;
+        state.minimapDragging = false;
       });
 
       // Botones del HUD
+      document.querySelectorAll('.speed-btn').forEach(btn => {
+        btn.addEventListener('click', () => setSimSpeed(Number(btn.dataset.speed)));
+      });
       document.getElementById('btnCenterHub').addEventListener('click', centerOnHub);
+      document.getElementById('btnAckTutorial').addEventListener('click', dismissTutorial);
+      document.getElementById('btnCloseTutorial').addEventListener('click', dismissTutorial);
+
+      const helpModal = document.getElementById('helpModal');
       document.getElementById('btnHelp').addEventListener('click', () => {
-        const modal = document.getElementById('helpModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
+        helpModal.classList.remove('hidden');
+        helpModal.classList.add('flex');
       });
       document.getElementById('btnCloseHelp').addEventListener('click', () => {
-        const modal = document.getElementById('helpModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
+        helpModal.classList.add('hidden');
+        helpModal.classList.remove('flex');
       });
-      document.getElementById('btnResetWorld').addEventListener('click', () => {
+
+      const resetModal = document.getElementById('resetModal');
+      document.getElementById('btnResetSave').addEventListener('click', () => {
+        resetModal.classList.remove('hidden');
+        resetModal.classList.add('flex');
+      });
+      document.getElementById('btnCancelReset').addEventListener('click', () => {
+        resetModal.classList.add('hidden');
+        resetModal.classList.remove('flex');
+      });
+      document.getElementById('btnConfirmReset').addEventListener('click', () => {
         localStorage.removeItem(SAVE_KEY);
-        state.levelIndex = 0;
-        state.delivered = 0;
-        state.items = [];
-        state.deliveryTimestamps = [];
-        state.speedMultiplier = 1.0;
-        generateWorld();
-        centerOnHub();
-        showToast('Mapa reiniciado');
+        location.reload();
       });
     }
 
-    function updateCameraMovement(dt) {
-      const speed = (650 / state.camera.zoom) * dt;
+    function updateCameraKeyboard(dt) {
+      const speed = (620 / state.camera.zoom) * dt;
       if (state.keys['w'] || state.keys['arrowup']) state.camera.y -= speed;
       if (state.keys['s'] || state.keys['arrowdown']) state.camera.y += speed;
       if (state.keys['a'] || state.keys['arrowleft']) state.camera.x -= speed;
@@ -1723,31 +2000,38 @@
       state.camera.y = Math.max(0, Math.min(maxPos, state.camera.y));
     }
 
-    // =========================================================================
-    // 10. BUCLE PRINCIPAL DE JUEGO
-    // =========================================================================
     let lastTime = 0;
+    let hudTimer = 0;
+
     function gameLoop(timestamp) {
       if (!lastTime) lastTime = timestamp;
-      const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+      const dt = Math.min(0.08, (timestamp - lastTime) / 1000);
       lastTime = timestamp;
 
-      updateCameraMovement(dt);
+      updateCameraKeyboard(dt);
       updateSimulation(dt);
-      renderWorld();
-      updateMinimap();
-      updateHUD();
+      render();
+
+      hudTimer += dt;
+      if (hudTimer >= 0.25) {
+        hudTimer = 0;
+        renderMinimap();
+        updateHudUI();
+      }
 
       requestAnimationFrame(gameLoop);
     }
 
     window.onload = function () {
-      resizeCanvas();
-      generateWorld();
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      initWorld();
       loadGame();
-      initDockUI();
-      setupEvents();
-      centerOnHub();
+      buildToolbarUI();
+      bindEvents();
+      updateHudUI();
+      renderMinimap();
+      checkTutorialForCurrentLevel();
       requestAnimationFrame(gameLoop);
     };
   </script>
